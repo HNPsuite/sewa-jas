@@ -483,6 +483,23 @@
       return "Rp" + Number(num || 0).toLocaleString("id-ID");
     }
 
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function normalizeBookingStatus(rawStatus) {
+      const st = String(rawStatus || "").trim().toUpperCase();
+      if (st === "PAID" || st === "LUNAS") return "LUNAS";
+      if (st === "DP") return "DP";
+      if (st === "BATAL" || st === "CANCELLED") return "BATAL";
+      return "PENDING_PAYMENT";
+    }
+
     function normalizeWhatsAppPhone(phone) {
       let digits = String(phone || "").replace(/\D+/g, "");
       if (!digits) return "";
@@ -802,7 +819,7 @@
           msgEl.innerHTML = `<p class="text-emerald-700 font-semibold">Jas baru berhasil ditambahkan.</p>`;
         }
       } catch (err) {
-        msgEl.innerHTML = `<p class="text-red-600 font-medium">${err.message}</p>`;
+        msgEl.innerHTML = `<p class="text-red-600 font-medium">${escapeHtml(err.message)}</p>`;
       } finally {
         saveBtn.disabled = false;
       }
@@ -848,18 +865,18 @@
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td class="py-3 pr-3">
-            <img src="${normalizeImageUrl(suit.image)}" alt="${suit.name}" class="h-14 w-12 object-contain rounded-lg bg-slate-100 border border-slate-200" />
+            <img src="${escapeHtml(normalizeImageUrl(suit.image))}" alt="${escapeHtml(suit.name)}" class="h-14 w-12 object-contain rounded-lg bg-slate-100 border border-slate-200" />
           </td>
           <td class="py-3 px-3">
-            <div class="font-bold text-slate-900">${suit.name || "-"}</div>
-            <div class="mt-0.5 flex items-center gap-1.5">${badge} <span class="text-xs text-slate-500">${cleanCategoryLabel(suit.category)}</span></div>
+            <div class="font-bold text-slate-900">${escapeHtml(suit.name || "-")}</div>
+            <div class="mt-0.5 flex items-center gap-1.5">${badge} <span class="text-xs text-slate-500">${escapeHtml(cleanCategoryLabel(suit.category))}</span></div>
           </td>
           <td class="py-3 px-3">${priceSummary}</td>
-          <td class="py-3 px-3 text-xs text-slate-700">${stockSummary}</td>
+          <td class="py-3 px-3 text-xs text-slate-700">${escapeHtml(stockSummary)}</td>
           <td class="py-3 px-3">${activeBadge}</td>
           <td class="py-3 pl-3 text-right whitespace-nowrap space-x-2">
-            <button type="button" onclick="editSuit('${suit.id}')" class="text-xs font-semibold text-blue-700 hover:underline">Edit</button>
-            <button type="button" onclick="deleteSuit('${suit.id}', '${String(suit.name || "").replace(/'/g, "\\'")}')" class="text-xs font-semibold text-red-600 hover:underline">Hapus</button>
+            <button type="button" onclick="editSuit('${escapeHtml(suit.id)}')" class="text-xs font-semibold text-blue-700 hover:underline">Edit</button>
+            <button type="button" onclick="deleteSuit('${escapeHtml(suit.id)}', '${escapeHtml(suit.name || "")}')" class="text-xs font-semibold text-red-600 hover:underline">Hapus</button>
           </td>
         `;
         tbody.appendChild(tr);
@@ -876,7 +893,7 @@
 
         if (error) {
           if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-red-600">Gagal memuat inventaris: ${error.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-red-600">Gagal memuat inventaris: ${escapeHtml(error.message)}</td></tr>`;
           }
           return;
         }
@@ -885,7 +902,7 @@
         renderSuitsTable();
       } catch (err) {
         if (tbody) {
-          tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-red-600">Error memuat inventaris: ${err.message}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-red-600">Error memuat inventaris: ${escapeHtml(err.message)}</td></tr>`;
         }
       }
     }
@@ -898,9 +915,9 @@
       let lunasCount = 0;
 
       bookingsData.forEach((b) => {
-        const st = String(b.status || "").toUpperCase();
+        const st = normalizeBookingStatus(b.status);
         const amt = Number(b.dp_amount || 0);
-        if (st === "BATAL" || st === "CANCELLED") return;
+        if (st === "BATAL") return;
         if (st === "LUNAS") {
           sumLunas += amt;
           lunasCount += 1;
@@ -942,17 +959,17 @@
       invoiceDraftItems.forEach((item, idx) => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td class="py-2.5 px-2.5 font-bold text-slate-900 whitespace-nowrap">${item.booking_code || "-"}</td>
+          <td class="py-2.5 px-2.5 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(item.booking_code || "-")}</td>
           <td class="py-2.5 px-2.5">
-            <div class="font-semibold text-slate-800">${item.customer_name || "-"}</div>
-            <div class="text-slate-500">${item.customer_phone || "-"}</div>
+            <div class="font-semibold text-slate-800">${escapeHtml(item.customer_name || "-")}</div>
+            <div class="text-slate-500">${escapeHtml(item.customer_phone || "-")}</div>
           </td>
           <td class="py-2.5 px-2.5">
-            <div class="text-slate-800">${item.suit_name || "-"} (${item.size || "-"})</div>
-            <div class="text-slate-500">${item.start_date || "-"} s/d ${item.end_date || "-"}</div>
+            <div class="text-slate-800">${escapeHtml(item.suit_name || "-")} (${escapeHtml(item.size || "-")})</div>
+            <div class="text-slate-500">${escapeHtml(item.start_date || "-")} s/d ${escapeHtml(item.end_date || "-")}</div>
           </td>
           <td class="py-2.5 px-2.5 font-semibold text-amber-800 whitespace-nowrap">${formatRupiah(item.dp_amount)}</td>
-          <td class="py-2.5 px-2.5 font-semibold text-slate-700">${item.status || "-"}</td>
+          <td class="py-2.5 px-2.5 font-semibold text-slate-700">${escapeHtml(normalizeBookingStatus(item.status))}</td>
           <td class="py-2.5 px-2.5 text-right">
             <button type="button" onclick="removeInvoiceDraftItem(${idx})" class="text-red-600 font-semibold hover:underline">Batal</button>
           </td>
@@ -998,7 +1015,7 @@
       invoiceDraftItems.forEach((p, idx) => {
         lines.push(
           `${idx + 1}. *${p.booking_code}* — ${p.suit_name} (Ukuran ${p.size})`,
-          `   Periode: ${p.start_date} s/d ${p.end_date} | Nominal: ${formatRupiah(p.dp_amount)} | Status: ${p.status}`
+          `   Periode: ${p.start_date} s/d ${p.end_date} | Nominal: ${formatRupiah(p.dp_amount)} | Status: ${normalizeBookingStatus(p.status)}`
         );
       });
 
@@ -1061,7 +1078,7 @@
       if (!tbody) return;
       const filtered = filterVal === "ALL"
         ? bookingsData
-        : bookingsData.filter((b) => String(b.status || "") === filterVal);
+        : bookingsData.filter((b) => normalizeBookingStatus(b.status) === filterVal);
 
       if (filtered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-slate-500">Tidak ada pesanan untuk filter ini.</td></tr>`;
@@ -1070,34 +1087,35 @@
 
       tbody.innerHTML = "";
       filtered.forEach((b) => {
+        const normStatus = normalizeBookingStatus(b.status);
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td class="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">${b.booking_code || "-"}</td>
+          <td class="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(b.booking_code || "-")}</td>
           <td class="py-3 px-3">
-            <div class="font-semibold text-slate-900">${b.customer_name || "-"}</div>
-            <div class="text-xs text-slate-500">${b.customer_phone || "-"}</div>
+            <div class="font-semibold text-slate-900">${escapeHtml(b.customer_name || "-")}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(b.customer_phone || "-")}</div>
           </td>
           <td class="py-3 px-3">
-            <div class="font-medium text-slate-800">${b.suit_name || "-"}</div>
-            <div class="text-xs text-slate-500">Ukuran ${b.size || "-"}</div>
+            <div class="font-medium text-slate-800">${escapeHtml(b.suit_name || "-")}</div>
+            <div class="text-xs text-slate-500">Ukuran ${escapeHtml(b.size || "-")}</div>
           </td>
-          <td class="py-3 px-3 text-xs text-slate-700 whitespace-nowrap">${b.start_date || "-"} s/d ${b.end_date || "-"}</td>
+          <td class="py-3 px-3 text-xs text-slate-700 whitespace-nowrap">${escapeHtml(b.start_date || "-")} s/d ${escapeHtml(b.end_date || "-")}</td>
           <td class="py-3 px-3 font-semibold text-amber-800 whitespace-nowrap">${formatRupiah(b.dp_amount)}</td>
           <td class="py-3 px-3">
             <select
-              onchange="updateBookingStatus('${b.id}', this.value)"
+              onchange="updateBookingStatus('${escapeHtml(b.id)}', this.value)"
               class="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold"
             >
-              <option value="PENDING_PAYMENT" ${b.status === "PENDING_PAYMENT" ? "selected" : ""}>Menunggu Bayar</option>
-              <option value="DP" ${b.status === "DP" ? "selected" : ""}>DP</option>
-              <option value="LUNAS" ${b.status === "LUNAS" ? "selected" : ""}>Lunas</option>
-              <option value="BATAL" ${b.status === "BATAL" ? "selected" : ""}>Batal</option>
+              <option value="PENDING_PAYMENT" ${normStatus === "PENDING_PAYMENT" ? "selected" : ""}>Menunggu Bayar</option>
+              <option value="DP" ${normStatus === "DP" ? "selected" : ""}>DP</option>
+              <option value="LUNAS" ${normStatus === "LUNAS" ? "selected" : ""}>Lunas</option>
+              <option value="BATAL" ${normStatus === "BATAL" ? "selected" : ""}>Batal</option>
             </select>
           </td>
           <td class="py-3 px-3 text-right whitespace-nowrap">
             <button
               type="button"
-              onclick="addBookingToInvoiceDraft('${b.id}')"
+              onclick="addBookingToInvoiceDraft('${escapeHtml(b.id)}')"
               class="text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg transition"
             >
               + Invoice
@@ -1118,7 +1136,7 @@
 
         if (error) {
           if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-red-600">Gagal memuat pesanan: ${error.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-red-600">Gagal memuat pesanan: ${escapeHtml(error.message)}</td></tr>`;
           }
           return;
         }
@@ -1127,7 +1145,7 @@
         renderBookingsTable();
       } catch (err) {
         if (tbody) {
-          tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-red-600">Error memuat pesanan: ${err.message}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-red-600">Error memuat pesanan: ${escapeHtml(err.message)}</td></tr>`;
         }
       }
     }
