@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin HPJAS — Kelola Stok, Produk, Booking &amp; Invoice</title>
+  <title>Admin HPJAS — Katalog, Pesanan &amp; Keuangan</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -11,420 +11,358 @@
   </style>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen">
-  <header class="bg-slate-950 text-white px-4 py-4 border-b border-amber-500/30">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+  <!-- Gerbang Login Admin -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-slate-950">
+    <form id="loginForm" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 max-w-sm w-full shadow-2xl space-y-5">
       <div>
-        <span class="text-xs uppercase tracking-widest text-amber-400 font-semibold">Panel Pemilik Toko</span>
-        <h1 class="text-xl font-bold">HPJAS ADMIN</h1>
+        <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">HPJAS Backoffice</span>
+        <h1 class="text-2xl font-bold text-slate-900 mt-1">Masuk Admin</h1>
+        <p class="text-xs text-slate-500 mt-1">Kelola katalog sewa/beli, upload foto jas, stok, dan pesanan.</p>
       </div>
-      <div class="flex items-center gap-4 text-sm">
-        <a href="index.html" target="_blank" class="text-slate-300 hover:text-amber-400">Lihat Web Pelanggan &rarr;</a>
-        <button id="logoutBtn" type="button" class="hidden bg-red-600 hover:bg-red-500 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold">
-          Keluar
-        </button>
+
+      <div>
+        <label for="adminPassInput" class="block text-sm font-medium text-slate-700 mb-1">Kode Akses Admin</label>
+        <input
+          type="password"
+          id="adminPassInput"
+          required
+          placeholder="Masukkan kode akses"
+          class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+        />
+        <p id="loginErrorMsg" class="text-xs text-red-600 mt-1.5 hidden">Kode akses salah. Silakan coba lagi.</p>
       </div>
-    </div>
-  </header>
 
-  <main class="max-w-7xl mx-auto px-4 py-8">
-    <!-- Form Login Pemilik -->
-    <section id="loginSection" class="max-w-md mx-auto bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-      <h2 class="text-xl font-bold mb-1">Login Pemilik HPJAS</h2>
-      <p class="text-xs text-slate-500 mb-5">Masuk menggunakan akun admin Supabase untuk mengelola katalog, stok, booking, dan invoice.</p>
+      <button
+        type="submit"
+        class="w-full bg-slate-950 hover:bg-slate-800 text-amber-400 font-semibold py-2.5 rounded-lg text-sm transition"
+      >
+        Masuk Dashboard
+      </button>
+    </form>
+  </div>
 
-      <form id="loginForm" class="space-y-4">
+  <!-- Dashboard Utama Admin -->
+  <div id="adminDashboard" class="hidden">
+    <header class="bg-slate-950 text-white border-b border-amber-500/30 sticky top-0 z-20">
+      <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <label for="adminEmail" class="block text-sm font-medium mb-1">Email Admin</label>
-          <input type="email" id="adminEmail" autocomplete="email" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" required />
+          <span class="text-xs uppercase tracking-widest text-amber-400 font-semibold">HPJAS Backoffice</span>
+          <h1 class="text-lg sm:text-xl font-bold">Dashboard Admin &amp; Katalog</h1>
         </div>
-        <div>
-          <label for="adminPassword" class="block text-sm font-medium mb-1">Password</label>
-          <input type="password" id="adminPassword" autocomplete="current-password" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" required />
+        <div class="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
+          <a href="index.html" target="_blank" rel="noopener noreferrer" class="bg-white/10 hover:bg-white/20 text-white px-3.5 py-2 rounded-lg font-medium transition">
+            Lihat Halaman Pelanggan &nearr;
+          </a>
+          <button
+            type="button"
+            onclick="exportOrdersCsv()"
+            class="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-lg font-semibold transition"
+          >
+            Export Excel (.CSV)
+          </button>
+          <button
+            type="button"
+            onclick="logoutAdmin()"
+            class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg font-medium transition"
+          >
+            Keluar
+          </button>
         </div>
-        <p id="loginError" class="text-xs text-red-600 min-h-[16px]"></p>
-        <button type="submit" id="loginSubmitBtn" class="w-full bg-slate-950 text-amber-400 font-semibold py-2.5 rounded-lg hover:bg-slate-800 disabled:opacity-60">
-          Masuk ke Dashboard
-        </button>
-      </form>
-    </section>
+      </div>
+    </header>
 
-    <!-- Dashboard Pemilik -->
-    <section id="dashboardSection" class="hidden space-y-8">
-      <!-- Baris Atas: Rekap Keuangan (Kiri) & Kolom Invoice Admin ke Pelanggan (Kanan) -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <!-- Jumlah Uang Masuk (Atas Kiri) -->
-        <div id="incomeSummaryCard" class="lg:col-span-5 bg-slate-950 text-white border border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+    <main class="max-w-7xl mx-auto px-4 py-8 space-y-8">
+      <!-- Ringkasan Angka Cepat -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+          <span class="text-xs text-slate-500">Total Item Katalog</span>
+          <p id="statTotalSuits" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+          <span class="text-xs text-slate-500">Total Pesanan</span>
+          <p id="statTotalBookings" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+          <span class="text-xs text-slate-500">DP / Tagihan Awal Masuk</span>
+          <p id="statTotalDp" class="text-2xl font-bold text-amber-700 mt-1">Rp0</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+          <span class="text-xs text-slate-500">Pesanan Lunas</span>
+          <p id="statPaidCount" class="text-2xl font-bold text-emerald-700 mt-1">0</p>
+        </div>
+      </section>
+
+      <!-- Bagian 1: Form Tambah / Edit Jas + Upload Gambar -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">Manajemen Produk</span>
+            <h2 id="suitFormTitle" class="text-xl font-bold text-slate-900 mt-0.5">Tambah Jas Baru</h2>
+          </div>
+          <button
+            type="button"
+            onclick="resetSuitForm()"
+            class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg transition"
+          >
+            + Form Baru / Reset
+          </button>
+        </div>
+
+        <form id="suitForm" class="space-y-5">
+          <input type="hidden" id="editingSuitId" value="" />
+
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="lg:col-span-2">
+              <label for="suitNameInput" class="block text-sm font-medium text-slate-700 mb-1">Nama Jas</label>
+              <input
+                type="text"
+                id="suitNameInput"
+                required
+                placeholder="Contoh: Jas Hitam Full Set"
+                class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm"
+              />
+            </div>
+
             <div>
-              <span class="text-[11px] uppercase tracking-widest text-amber-400 font-semibold">Rekap Keuangan</span>
-              <h2 class="text-lg font-bold">Jumlah Uang Masuk</h2>
-            </div>
-            <span id="incomeCountsBadge" class="text-xs bg-slate-800 text-slate-300 px-3 py-1 rounded-full">
-              0 DP &bull; 0 Lunas
-            </span>
-          </div>
-
-          <div class="space-y-2.5 text-xs">
-            <div class="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-3">
-              <span class="text-slate-300">Uang Masuk DP</span>
-              <span id="totalDpIncomeText" class="font-bold text-amber-300 text-sm">Rp0</span>
-            </div>
-            <div class="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-3">
-              <span class="text-slate-300">Uang Masuk Lunas</span>
-              <span id="totalFullPaidIncomeText" class="font-bold text-emerald-400 text-sm">Rp0</span>
-            </div>
-          </div>
-
-          <div class="pt-3 border-t border-slate-800 flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Total Uang Masuk</span>
-            <span id="grandTotalIncomeText" class="text-xl font-bold text-amber-400">Rp0</span>
-          </div>
-        </div>
-
-        <!-- Kolom Invoice Admin ke Pelanggan (Atas Kanan) -->
-        <div id="invoicePanel" class="lg:col-span-7 bg-white border border-amber-400/60 rounded-2xl p-6 shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div>
-              <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">Penagihan Resmi Toko</span>
-              <h2 class="text-lg font-bold text-slate-900">Invoice Admin ke Pelanggan</h2>
-            </div>
-            <div class="flex items-center gap-2 text-xs">
-              <label for="invoiceModeSelect" class="font-medium text-slate-600">Status:</label>
-              <select id="invoiceModeSelect" onchange="refreshActiveInvoice()" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50 font-semibold">
-                <option value="BELUM_PAYMENT">Belum Payment</option>
-                <option value="LUNAS_DP">Lunas DP</option>
-                <option value="LUNAS">Lunas</option>
+              <label for="suitTypeInput" class="block text-sm font-medium text-slate-700 mb-1">Jenis Layanan</label>
+              <select id="suitTypeInput" onchange="togglePriceHints()" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                <option value="RENTAL">Sewa (Per 2 Hari)</option>
+                <option value="PURCHASE">Pembelian (Beli Putus)</option>
               </select>
             </div>
+
+            <div>
+              <label for="suitCategoryInput" class="block text-sm font-medium text-slate-700 mb-1">Kategori / Label</label>
+              <input
+                type="text"
+                id="suitCategoryInput"
+                value="Premium"
+                placeholder="Contoh: Premium / Slim Fit"
+                class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm"
+              />
+            </div>
           </div>
 
-          <div id="invoiceEmptyState" class="text-sm text-slate-500 bg-slate-50 border border-dashed border-slate-300 rounded-xl p-4">
-            Klik tombol <strong>Invoice</strong> pada baris di <strong>Daftar Booking Masuk</strong> di bawah untuk menyusun dan mengirim invoice ke WhatsApp pelanggan.
+          <div class="grid sm:grid-cols-3 gap-4">
+            <div>
+              <label id="priceLabelEl" for="suitPriceInput" class="block text-sm font-medium text-slate-700 mb-1">Harga Sewa / 2 Hari (Rp)</label>
+              <input
+                type="number"
+                id="suitPriceInput"
+                min="0"
+                required
+                placeholder="300000"
+                class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div id="dpInputWrapper">
+              <label for="suitDpInput" class="block text-sm font-medium text-slate-700 mb-1">DP / 2 Hari (Rp)</label>
+              <input
+                type="number"
+                id="suitDpInput"
+                min="0"
+                value="150000"
+                class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div class="flex items-end pb-1">
+              <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-800 cursor-pointer select-none">
+                <input type="checkbox" id="suitActiveInput" checked class="rounded border-slate-300 text-slate-950" />
+                <span>Tampilkan di Katalog Aktif</span>
+              </label>
+            </div>
           </div>
 
-          <div id="invoiceEditorBox" class="hidden space-y-4">
-            <div class="grid sm:grid-cols-2 gap-3 text-sm">
+          <!-- Upload Gambar ke Supabase Storage + URL Manual -->
+          <div class="grid lg:grid-cols-12 gap-5 items-start bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <div class="lg:col-span-8 space-y-3">
               <div>
-                <label for="invoicePaymentNote" class="block text-xs font-semibold text-slate-600 mb-1">
-                  Info Pembayaran / Catatan Admin (Opsional)
+                <label for="suitImageFile" class="block text-sm font-semibold text-slate-800 mb-1">
+                  Upload Foto Jas (Otomatis ke Supabase Storage)
+                </label>
+                <input
+                  type="file"
+                  id="suitImageFile"
+                  accept="image/jpeg,image/png,image/webp"
+                  onchange="handleSuitImageFileChange(event)"
+                  class="block w-full text-xs sm:text-sm text-slate-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:sm:text-sm file:font-semibold file:bg-amber-400 file:text-slate-950 hover:file:bg-amber-300 cursor-pointer"
+                />
+                <p id="uploadStatusText" class="text-xs text-slate-500 mt-1">Format JPG, PNG, atau WebP (maks. 3 MB).</p>
+              </div>
+
+              <div>
+                <label for="suitImageUrlInput" class="block text-xs font-medium text-slate-600 mb-1">
+                  URL Foto Jas (otomatis terisi setelah upload, atau isi URL gambar langsung)
                 </label>
                 <input
                   type="text"
-                  id="invoicePaymentNote"
-                  oninput="refreshActiveInvoice()"
-                  placeholder="Contoh: Transfer BCA 123456789 a/n HPJAS"
-                  class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                  id="suitImageUrlInput"
+                  oninput="syncPreviewFromUrlInput()"
+                  placeholder="https://..."
+                  class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm"
                 />
               </div>
+            </div>
+
+            <div class="lg:col-span-4 flex flex-col items-center justify-center bg-white border border-slate-200 rounded-xl p-3 min-h-40">
+              <img
+                id="suitImagePreview"
+                src=""
+                alt="Preview Foto Jas"
+                class="hidden h-36 w-full object-cover rounded-lg bg-slate-100"
+              />
+              <p id="suitImageEmptyHint" class="text-xs text-slate-400 text-center">Preview foto jas akan tampil di sini</p>
+            </div>
+          </div>
+
+          <div>
+            <label for="suitDescInput" class="block text-sm font-medium text-slate-700 mb-1">Deskripsi Singkat</label>
+            <input
+              type="text"
+              id="suitDescInput"
+              placeholder="Contoh: Jas + Vest + Celana bahan wol premium"
+              class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm"
+            />
+          </div>
+
+          <!-- Stok per Ukuran -->
+          <div>
+            <span class="block text-sm font-medium text-slate-700 mb-2">Stok per Ukuran</span>
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-3">
               <div>
-                <label for="invoiceCustomText" class="block text-xs font-semibold text-slate-600 mb-1">
-                  Pratinjau Teks Invoice WhatsApp (Bisa Diedit Sebelum Dikirim)
-                </label>
-                <textarea
-                  id="invoiceCustomText"
-                  rows="7"
-                  class="w-full border border-slate-300 rounded-lg p-3 text-xs font-mono bg-slate-50"
-                ></textarea>
+                <label for="stockS" class="block text-xs font-semibold text-slate-600 mb-1">S</label>
+                <input type="number" id="stockS" min="0" value="2" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label for="stockM" class="block text-xs font-semibold text-slate-600 mb-1">M</label>
+                <input type="number" id="stockM" min="0" value="3" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label for="stockL" class="block text-xs font-semibold text-slate-600 mb-1">L</label>
+                <input type="number" id="stockL" min="0" value="4" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label for="stockXL" class="block text-xs font-semibold text-slate-600 mb-1">XL</label>
+                <input type="number" id="stockXL" min="0" value="3" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label for="stockXXL" class="block text-xs font-semibold text-slate-600 mb-1">XXL</label>
+                <input type="number" id="stockXXL" min="0" value="2" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-sm" />
+              </div>
+              <div>
+                <label for="stockXXXL" class="block text-xs font-semibold text-slate-600 mb-1">XXXL</label>
+                <input type="number" id="stockXXXL" min="0" value="1" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 text-sm" />
               </div>
             </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              <a
-                id="sendInvoiceWaBtn"
-                href="#"
-                target="_blank"
-                rel="noopener noreferrer"
-                onclick="syncWaLinkBeforeOpen(event)"
-                class="inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition"
-              >
-                Kirim Invoice ke WhatsApp
-              </a>
-              <button
-                type="button"
-                onclick="copyAdminInvoice()"
-                class="inline-flex items-center justify-center bg-slate-900 hover:bg-slate-800 text-amber-400 text-xs font-semibold px-4 py-2.5 rounded-lg transition"
-              >
-                Salin Teks
-              </button>
-              <button
-                type="button"
-                onclick="closeInvoicePanel()"
-                class="inline-flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold px-3.5 py-2.5 rounded-lg transition"
-              >
-                Tutup
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Baris Bawah: Daftar Booking Masuk (Lebar Penuh, Tanpa Scroll Ke Samping) -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <h2 class="text-lg font-bold">Daftar Booking Masuk</h2>
-          <button
-            type="button"
-            onclick="downloadBookingsExcel()"
-            class="inline-flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition"
-          >
-            Download Excel
-          </button>
-        </div>
-
-        <div class="max-h-[460px] overflow-y-auto border border-slate-200 rounded-xl">
-          <table class="w-full table-fixed text-left border-collapse text-xs leading-snug">
-            <thead class="sticky top-0 z-10">
-              <tr class="border-b bg-slate-100 text-[11px] uppercase text-slate-600">
-                <th class="p-2.5 w-[14%]">Kode</th>
-                <th class="p-2.5 w-[22%]">Jas &amp; Ukuran</th>
-                <th class="p-2.5 w-[12%]">Tanggal</th>
-                <th class="p-2.5 w-[19%]">Penyewa &amp; WA</th>
-                <th class="p-2.5 w-[11%]">DP</th>
-                <th class="p-2.5 w-[12%]">Status</th>
-                <th class="p-2.5 w-[10%]">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="bookingsTableBody" class="divide-y bg-white text-xs"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Tambah Jenis Jas Baru -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-        <h2 class="text-lg font-bold mb-4">Tambah Jenis Jas Baru</h2>
-        <form id="addSuitForm" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-          <div>
-            <label class="block font-medium mb-1">Tipe Katalog</label>
-            <select id="newCatalogType" class="w-full border rounded-lg px-3 py-2 bg-white">
-              <option value="RENTAL">Katalog Sewa</option>
-              <option value="PURCHASE">Katalog Pembelian</option>
-            </select>
-          </div>
-          <div>
-            <label class="block font-medium mb-1">Nama Jas</label>
-            <input type="text" id="newName" placeholder="Contoh: Royal Cream Suit" class="w-full border rounded-lg px-3 py-2" required />
-          </div>
-          <div>
-            <label class="block font-medium mb-1">Kategori</label>
-            <input type="text" id="newCategory" placeholder="Contoh: Wedding & Formal" class="w-full border rounded-lg px-3 py-2" required />
-          </div>
-          <div>
-            <label class="block font-medium mb-1">URL Foto Jas</label>
-            <input type="url" id="newImage" placeholder="https://..." class="w-full border rounded-lg px-3 py-2" required />
-          </div>
-          <div>
-            <label class="block font-medium mb-1">Harga Sewa / 2 Hari atau Harga Beli (Rp)</label>
-            <input type="number" id="newPrice" value="250000" min="0" class="w-full border rounded-lg px-3 py-2" required />
-          </div>
-          <div>
-            <label class="block font-medium mb-1">Nominal DP / 2 Hari (Rp)</label>
-            <input type="number" id="newDp" value="100000" min="1" class="w-full border rounded-lg px-3 py-2" required />
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block font-medium mb-1">Deskripsi Singkat</label>
-            <input type="text" id="newDesc" placeholder="Keterangan bahan/kelengkapan" class="w-full border rounded-lg px-3 py-2" required />
           </div>
 
-          <div class="sm:col-span-2 lg:col-span-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-1">
-            <div>
-              <label class="block text-xs font-semibold mb-1">Stok S</label>
-              <input type="number" id="newStockS" value="1" min="0" class="w-full border rounded-lg px-3 py-2" required />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">Stok M</label>
-              <input type="number" id="newStockM" value="2" min="0" class="w-full border rounded-lg px-3 py-2" required />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">Stok L</label>
-              <input type="number" id="newStockL" value="2" min="0" class="w-full border rounded-lg px-3 py-2" required />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">Stok XL</label>
-              <input type="number" id="newStockXL" value="1" min="0" class="w-full border rounded-lg px-3 py-2" required />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">Stok XXL</label>
-              <input type="number" id="newStockXXL" value="1" min="0" class="w-full border rounded-lg px-3 py-2" required />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">Stok XXXL</label>
-              <input type="number" id="newStockXXXL" value="0" min="0" class="w-full border rounded-lg px-3 py-2" required />
-            </div>
-          </div>
+          <div id="suitFormMessage" class="text-sm"></div>
 
-          <div class="sm:col-span-2 lg:col-span-4">
-            <button type="submit" class="bg-slate-950 text-amber-400 font-semibold px-5 py-2.5 rounded-lg hover:bg-slate-800">
-              + Simpan Jenis Jas
+          <div class="flex justify-end gap-3">
+            <button
+              type="submit"
+              id="saveSuitBtn"
+              class="bg-slate-950 hover:bg-slate-800 text-amber-400 font-semibold px-6 py-2.5 rounded-lg text-sm transition"
+            >
+              Simpan Jas
             </button>
           </div>
         </form>
-      </div>
+      </section>
 
-      <!-- Kelola Stok & Harga Jas -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-lg font-bold">Kelola Stok &amp; Harga Barang</h2>
-          <button type="button" onclick="loadAdminData()" class="text-xs bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-lg font-medium">
+      <!-- Bagian 2: Daftar Katalog Jas -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">Inventaris</span>
+            <h2 class="text-xl font-bold text-slate-900 mt-0.5">Daftar Jas (Sewa &amp; Pembelian)</h2>
+          </div>
+          <button
+            type="button"
+            onclick="refreshAllData()"
+            class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg transition"
+          >
             Refresh Data
           </button>
         </div>
-        <div id="suitsList" class="space-y-4"></div>
-      </div>
-    </section>
-  </main>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 uppercase text-xs">
+                <th class="py-3 pr-3">Foto</th>
+                <th class="py-3 px-3">Nama &amp; Tipe</th>
+                <th class="py-3 px-3">Harga &amp; DP</th>
+                <th class="py-3 px-3">Stok (S–XXXL)</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 pl-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="suitsTableBody" class="divide-y divide-slate-100">
+              <tr><td colspan="6" class="py-4 text-slate-500">Memuat data jas...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Bagian 3: Daftar Pesanan & Invoice WhatsApp -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs uppercase tracking-widest text-emerald-700 font-semibold">Transaksi Masuk</span>
+            <h2 class="text-xl font-bold text-slate-900 mt-0.5">Daftar Pesanan Pelanggan</h2>
+          </div>
+          <select id="statusFilterSelect" onchange="renderBookingsTable()" class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm">
+            <option value="ALL">Semua Status</option>
+            <option value="PENDING_PAYMENT">Menunggu Pembayaran</option>
+            <option value="DP">DP</option>
+            <option value="LUNAS">Lunas</option>
+            <option value="BATAL">Batal</option>
+          </select>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 uppercase text-xs">
+                <th class="py-3 pr-3">Kode</th>
+                <th class="py-3 px-3">Pelanggan</th>
+                <th class="py-3 px-3">Item &amp; Ukuran</th>
+                <th class="py-3 px-3">Jadwal</th>
+                <th class="py-3 px-3">DP / Tagihan</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 pl-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="bookingsTableBody" class="divide-y divide-slate-100">
+              <tr><td colspan="7" class="py-4 text-slate-500">Memuat data pesanan...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <script>
     const SUPABASE_URL = "https://tufripquzmaxudirrtjw.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_RqhWRcwcn6WJgwoir8OJwA_sdpM1w-F";
-    const ADMIN_WHATSAPP_NUMBER = "";
+    const ADMIN_PASSCODE = "hpjas2026";
+    const SUIT_IMAGE_BUCKET = "suit-images";
+    const ADMIN_WHATSAPP_NUMBER = "082322010557";
+    const FALLBACK_SUIT_IMAGE_URL = "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1000&q=80";
 
-    const BILLING_BLOCK_DAYS = 2;
-    const loginSection = document.getElementById("loginSection");
-    const dashboardSection = document.getElementById("dashboardSection");
-    const logoutBtn = document.getElementById("logoutBtn");
-    const loginSubmitBtn = document.getElementById("loginSubmitBtn");
-    const errEl = document.getElementById("loginError");
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    let supabaseClient = null;
-    if (window.supabase && typeof window.supabase.createClient === "function") {
-      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    } else {
-      errEl.textContent = "Library Supabase gagal dimuat dari jaringan. Coba muat ulang halaman (Ctrl + F5).";
-    }
-
-    let suitsById = {};
-    let bookingsCache = [];
-    let activeInvoiceBookingId = null;
+    let suitsData = [];
+    let bookingsData = [];
+    let pendingSuitImageFile = null;
+    let previewObjectUrl = "";
 
     function formatRupiah(num) {
       return "Rp" + Number(num || 0).toLocaleString("id-ID");
     }
-
-    function formatDateDash(dateStr) {
-      if (!dateStr) return "-";
-      const parts = String(dateStr).split("-");
-      if (parts.length !== 3) return String(dateStr);
-      const [yyyy, mm, dd] = parts;
-      const yy = yyyy.slice(-2);
-      return `${dd.padStart(2, "0")}-${mm.padStart(2, "0")}-${yy}`;
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function normalizeBookingStatusValue(status) {
-      const st = String(status || "").toUpperCase();
-      if (st === "LUNAS" || st === "SETTLED" || st === "PAID_FULL") return "LUNAS";
-      if (st === "DP" || st === "PAID" || st === "DP_PAID" || st === "LUNAS_DP") return "DP";
-      if (st === "BATAL" || st === "CANCELLED" || st === "CANCELED") return "BATAL";
-      return "PENDING";
-    }
-
-    function isFullPaidStatus(status) {
-      return normalizeBookingStatusValue(status) === "LUNAS";
-    }
-
-    function isDpPaidStatus(status) {
-      return normalizeBookingStatusValue(status) === "DP";
-    }
-
-    function updateIncomeSummary() {
-      let dpIncome = 0;
-      let fullPaidIncome = 0;
-      let dpCount = 0;
-      let fullPaidCount = 0;
-
-      bookingsCache.forEach((b) => {
-        if (isFullPaidStatus(b.status)) {
-          fullPaidIncome += estimateItemRental(b);
-          fullPaidCount += 1;
-        } else if (isDpPaidStatus(b.status)) {
-          dpIncome += Number(b.dp_amount || 0);
-          dpCount += 1;
-        }
-      });
-
-      const grandTotal = dpIncome + fullPaidIncome;
-      document.getElementById("totalDpIncomeText").textContent = formatRupiah(dpIncome);
-      document.getElementById("totalFullPaidIncomeText").textContent = formatRupiah(fullPaidIncome);
-      document.getElementById("grandTotalIncomeText").textContent = formatRupiah(grandTotal);
-      document.getElementById("incomeCountsBadge").textContent = `${dpCount} DP • ${fullPaidCount} Lunas`;
-    }
-
-    window.downloadBookingsExcel = function () {
-      if (!bookingsCache.length) {
-        alert("Belum ada data booking masuk untuk diunduh.");
-        return;
-      }
-
-      const rowsHtml = bookingsCache
-        .map((b, idx) => {
-          const days = calculateRentalDays(b.start_date, b.end_date);
-          const normStatus = normalizeBookingStatusValue(b.status);
-          return `
-            <tr>
-              <td>${idx + 1}</td>
-              <td>${escapeHtml(b.booking_code)}</td>
-              <td>${escapeHtml(b.suit_name)}</td>
-              <td>${escapeHtml(b.size)}</td>
-              <td>${escapeHtml(formatDateDash(b.start_date))}</td>
-              <td>${escapeHtml(formatDateDash(b.end_date))}</td>
-              <td>${days}</td>
-              <td>${escapeHtml(b.customer_name)}</td>
-              <td>'${escapeHtml(b.customer_phone)}</td>
-              <td>${Number(b.dp_amount || 0)}</td>
-              <td>${escapeHtml(normStatus)}</td>
-            </tr>
-          `;
-        })
-        .join("");
-
-      const excelDoc = `
-        <html xmlns:o="urn:schemas-microsoft-com:office:office"
-              xmlns:x="urn:schemas-microsoft-com:office:excel"
-              xmlns="http://www.w3.org/TR/REC-html40">
-        <head>
-          <meta charset="UTF-8" />
-        </head>
-        <body>
-          <table border="1">
-            <thead>
-              <tr>
-                <th>No</th>
-                <th>Kode Booking</th>
-                <th>Nama Jas</th>
-                <th>Ukuran</th>
-                <th>Tanggal Mulai</th>
-                <th>Tanggal Selesai</th>
-                <th>Durasi (Hari)</th>
-                <th>Nama Penyewa</th>
-                <th>No. WhatsApp</th>
-                <th>Nominal DP (Rp)</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-        </body>
-        </html>
-      `;
-
-      const blob = new Blob([excelDoc], { type: "application/vnd.ms-excel;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      const today = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = `HPJAS-Booking-${today}.xls`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    };
 
     function normalizeWhatsAppPhone(phone) {
       let digits = String(phone || "").replace(/\D+/g, "");
@@ -437,444 +375,505 @@
       return digits;
     }
 
-    function calculateRentalDays(startDate, endDate) {
-      if (!startDate || !endDate) return 2;
-      const [sy, sm, sd] = startDate.split("-").map(Number);
-      const [ey, em, ed] = endDate.split("-").map(Number);
-      const sUtc = Date.UTC(sy, sm - 1, sd);
-      const eUtc = Date.UTC(ey, em - 1, ed);
-      if (eUtc < sUtc) return 2;
-      return Math.max(2, Math.floor((eUtc - sUtc) / 86400000) + 1);
+    function isPurchaseCategory(category) {
+      const cat = String(category || "").trim().toLowerCase();
+      return cat.startsWith("[beli]") || cat.startsWith("beli ") || cat.startsWith("beli-") || cat.startsWith("pembelian");
     }
 
-    function getOrderGroupKey(booking) {
-      const code = String(booking.booking_code || "");
-      return code.replace(/-\d+$/, "");
+    function cleanCategoryLabel(category) {
+      return String(category || "")
+        .replace(/^\[beli\]\s*/i, "")
+        .replace(/^beli\s*[-:]?\s*/i, "")
+        .trim() || "Koleksi Jas";
     }
 
-    function estimateItemRental(booking) {
-      const days = calculateRentalDays(booking.start_date, booking.end_date);
-      const blocks = Math.ceil(days / BILLING_BLOCK_DAYS);
-      const suit = suitsById[booking.suit_id];
-      if (suit && Number(suit.rental_price || 0) > 0) {
-        return Number(suit.rental_price) * blocks;
+    function normalizeImageUrl(url) {
+      const raw = String(url || "").trim();
+      if (!raw) return FALLBACK_SUIT_IMAGE_URL;
+      const fileMatch = raw.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (fileMatch && fileMatch[1]) {
+        return `https://drive.google.com/thumbnail?id=${fileMatch[1]}&sz=w1000`;
       }
-      return Number(booking.dp_amount || 0) * 2.5;
-    }
-
-    function buildAdminInvoiceMessage(groupItems, mode, paymentNote) {
-      const first = groupItems[0];
-      const orderCode = getOrderGroupKey(first);
-
-      let totalRental = 0;
-      let totalDp = 0;
-
-      const itemLines = [];
-      groupItems.forEach((b, idx) => {
-        const days = calculateRentalDays(b.start_date, b.end_date);
-        const itemRental = estimateItemRental(b);
-        const itemDp = Number(b.dp_amount || 0);
-        totalRental += itemRental;
-        totalDp += itemDp;
-
-        itemLines.push(
-          `${idx + 1}. *${b.suit_name}* (Ukuran ${b.size}) — [${b.booking_code}]`,
-          `   Periode: ${formatDateDash(b.start_date)} s/d ${formatDateDash(b.end_date)} (${days} hari)`,
-          `   Tarif Sewa: ${formatRupiah(itemRental)} | DP: ${formatRupiah(itemDp)}`
-        );
-      });
-
-      const remainingBalance = Math.max(0, totalRental - totalDp);
-      const lines = [];
-
-      if (mode === "LUNAS") {
-        lines.push(
-          "*INVOICE LUNAS — HPJAS*",
-          "--------------------------------",
-          `No. Invoice / Kode: *${orderCode}*`,
-          `Nama Pelanggan: ${first.customer_name}`,
-          `No. WhatsApp: ${first.customer_phone}`,
-          "Status Pembayaran: *LUNAS (100%)*",
-          "",
-          "*Rincian Item Sewa:*",
-          ...itemLines,
-          "--------------------------------",
-          `Total Harga Sewa: *${formatRupiah(totalRental)}*`,
-          `Total Terbayar: *${formatRupiah(totalRental)}*`,
-          "Sisa Tagihan: *Rp0 (LUNAS)*",
-          "",
-          "Pembayaran sewa telah lunas. Jas akan kami siapkan sesuai jadwal sewa Anda."
-        );
-      } else if (mode === "LUNAS_DP") {
-        lines.push(
-          "*KWITANSI DP & RINCIAN PELUNASAN — HPJAS*",
-          "--------------------------------",
-          `No. Invoice / Kode: *${orderCode}*`,
-          `Nama Pelanggan: ${first.customer_name}`,
-          `No. WhatsApp: ${first.customer_phone}`,
-          "Status Pembayaran: *LUNAS DP*",
-          "",
-          "*Rincian Item Sewa:*",
-          ...itemLines,
-          "--------------------------------",
-          `Total Harga Sewa: *${formatRupiah(totalRental)}*`,
-          `DP Sudah Diterima: *${formatRupiah(totalDp)}*`,
-          `Sisa Pelunasan: *${formatRupiah(remainingBalance)}*`,
-          "",
-          "DP telah kami terima dan slot jadwal sudah diamankan. Sisa pelunasan dapat dilakukan sesuai ketentuan toko."
-        );
-      } else {
-        lines.push(
-          "*TAGIHAN BOOKING (BELUM PAYMENT) — HPJAS*",
-          "--------------------------------",
-          `No. Invoice / Kode: *${orderCode}*`,
-          `Nama Pelanggan: ${first.customer_name}`,
-          `No. WhatsApp: ${first.customer_phone}`,
-          "Status Pembayaran: *BELUM PAYMENT*",
-          "",
-          "*Rincian Item Sewa:*",
-          ...itemLines,
-          "--------------------------------",
-          `Total Harga Sewa: *${formatRupiah(totalRental)}*`,
-          `Tagihan DP Saat Ini: *${formatRupiah(totalDp)}*`,
-          `Estimasi Sisa Setelah DP: *${formatRupiah(remainingBalance)}*`,
-          "",
-          "Silakan lakukan pembayaran DP sesuai nominal di atas lalu kirimkan bukti transfer ke admin agar pesanan segera diproses."
-        );
-      }
-
-      if (paymentNote && paymentNote.trim()) {
-        lines.push("", `Info Pembayaran: ${paymentNote.trim()}`);
-      }
-
-      if (ADMIN_WHATSAPP_NUMBER) {
-        lines.push(`Admin HPJAS: +${normalizeWhatsAppPhone(ADMIN_WHATSAPP_NUMBER)}`);
-      }
-
-      lines.push("", "Terima kasih — *HPJAS*");
-      return lines.join("\n");
-    }
-
-    window.openInvoiceForBooking = function (bookingId) {
-      activeInvoiceBookingId = bookingId;
-      const target = bookingsCache.find((b) => b.id === bookingId);
-      if (!target) return;
-
-      const modeSelect = document.getElementById("invoiceModeSelect");
-      if (isFullPaidStatus(target.status)) {
-        modeSelect.value = "LUNAS";
-      } else if (isDpPaidStatus(target.status)) {
-        modeSelect.value = "LUNAS_DP";
-      } else {
-        modeSelect.value = "BELUM_PAYMENT";
-      }
-
-      document.getElementById("invoiceEmptyState").classList.add("hidden");
-      document.getElementById("invoiceEditorBox").classList.remove("hidden");
-      refreshActiveInvoice();
-      document.getElementById("invoicePanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
-    };
-
-    window.closeInvoicePanel = function () {
-      activeInvoiceBookingId = null;
-      document.getElementById("invoiceEditorBox").classList.add("hidden");
-      document.getElementById("invoiceEmptyState").classList.remove("hidden");
-    };
-
-    window.refreshActiveInvoice = function () {
-      if (!activeInvoiceBookingId) return;
-      const target = bookingsCache.find((b) => b.id === activeInvoiceBookingId);
-      if (!target) return;
-
-      const groupKey = getOrderGroupKey(target);
-      const groupItems = bookingsCache.filter((b) => getOrderGroupKey(b) === groupKey);
-      const mode = document.getElementById("invoiceModeSelect").value;
-      const paymentNote = document.getElementById("invoicePaymentNote").value;
-
-      const text = buildAdminInvoiceMessage(groupItems, mode, paymentNote);
-      document.getElementById("invoiceCustomText").value = text;
-
-      const waPhone = normalizeWhatsAppPhone(target.customer_phone);
-      const waBtn = document.getElementById("sendInvoiceWaBtn");
-      waBtn.href = waPhone
-        ? `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`
-        : `https://wa.me/?text=${encodeURIComponent(text)}`;
-    };
-
-    window.syncWaLinkBeforeOpen = function () {
-      if (!activeInvoiceBookingId) return;
-      const target = bookingsCache.find((b) => b.id === activeInvoiceBookingId);
-      const text = document.getElementById("invoiceCustomText").value;
-      const waPhone = normalizeWhatsAppPhone(target ? target.customer_phone : "");
-      document.getElementById("sendInvoiceWaBtn").href = waPhone
-        ? `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`
-        : `https://wa.me/?text=${encodeURIComponent(text)}`;
-    };
-
-    window.copyAdminInvoice = async function () {
-      const textarea = document.getElementById("invoiceCustomText");
-      if (!textarea) return;
       try {
-        await navigator.clipboard.writeText(textarea.value);
-        alert("Teks invoice berhasil disalin!");
-      } catch {
-        textarea.select();
-        document.execCommand("copy");
-        alert("Teks invoice berhasil disalin!");
-      }
-    };
-
-    async function checkSession() {
-      if (!supabaseClient) return;
-      const { data, error } = await supabaseClient.auth.getSession();
-      if (error) {
-        errEl.textContent = "Gagal memeriksa sesi: " + error.message;
-        return;
-      }
-      if (data && data.session) {
-        loginSection.classList.add("hidden");
-        dashboardSection.classList.remove("hidden");
-        logoutBtn.classList.remove("hidden");
-        loadAdminData();
-      } else {
-        loginSection.classList.remove("hidden");
-        dashboardSection.classList.add("hidden");
-        logoutBtn.classList.add("hidden");
-      }
-    }
-
-    document.getElementById("loginForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      errEl.textContent = "";
-
-      if (!supabaseClient) {
-        errEl.textContent = "Koneksi Supabase belum siap. Muat ulang halaman dan coba lagi.";
-        return;
-      }
-
-      const email = document.getElementById("adminEmail").value.trim();
-      const password = document.getElementById("adminPassword").value;
-
-      loginSubmitBtn.disabled = true;
-      loginSubmitBtn.textContent = "Memproses...";
-
-      try {
-        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-        if (error) {
-          errEl.textContent = "Login gagal: " + error.message;
-          return;
+        const parsed = new URL(raw);
+        if (parsed.hostname.includes("drive.google.com")) {
+          const idParam = parsed.searchParams.get("id");
+          if (idParam) {
+            return `https://drive.google.com/thumbnail?id=${idParam}&sz=w1000`;
+          }
         }
-        await checkSession();
-      } catch (err) {
-        errEl.textContent = "Terjadi kesalahan saat login: " + (err && err.message ? err.message : err);
-      } finally {
-        loginSubmitBtn.disabled = false;
-        loginSubmitBtn.textContent = "Masuk ke Dashboard";
+      } catch {
+        return raw;
+      }
+      return raw;
+    }
+
+    // Login & Session Admin
+    const loginScreen = document.getElementById("loginScreen");
+    const adminDashboard = document.getElementById("adminDashboard");
+    const loginForm = document.getElementById("loginForm");
+    const loginErrorMsg = document.getElementById("loginErrorMsg");
+
+    function showDashboard() {
+      sessionStorage.setItem("hpjas_admin_authed", "1");
+      loginScreen.classList.add("hidden");
+      adminDashboard.classList.remove("hidden");
+      refreshAllData();
+    }
+
+    window.logoutAdmin = function () {
+      sessionStorage.removeItem("hpjas_admin_authed");
+      adminDashboard.classList.add("hidden");
+      loginScreen.classList.remove("hidden");
+      document.getElementById("adminPassInput").value = "";
+    };
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inputVal = document.getElementById("adminPassInput").value.trim();
+      if (inputVal === ADMIN_PASSCODE) {
+        loginErrorMsg.classList.add("hidden");
+        showDashboard();
+      } else {
+        loginErrorMsg.classList.remove("hidden");
       }
     });
 
-    logoutBtn.addEventListener("click", async () => {
-      if (!supabaseClient) return;
-      await supabaseClient.auth.signOut();
-      checkSession();
-    });
+    if (sessionStorage.getItem("hpjas_admin_authed") === "1") {
+      showDashboard();
+    }
 
-    document.getElementById("addSuitForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const name = document.getElementById("newName").value.trim();
-      const slugId = name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Math.floor(10 + Math.random() * 90);
-      const rawCat = document.getElementById("newCategory").value.trim();
-      const catalogType = document.getElementById("newCatalogType").value;
-      const finalCategory =
-        catalogType === "PURCHASE" && !rawCat.toLowerCase().startsWith("[beli]")
-          ? `[BELI] ${rawCat}`
-          : rawCat;
+    // Toggle Sewa vs Pembelian di Form
+    window.togglePriceHints = function () {
+      const type = document.getElementById("suitTypeInput").value;
+      const priceLabel = document.getElementById("priceLabelEl");
+      const dpWrapper = document.getElementById("dpInputWrapper");
+      if (type === "PURCHASE") {
+        priceLabel.textContent = "Harga Pembelian / Unit (Rp)";
+        dpWrapper.classList.add("hidden");
+      } else {
+        priceLabel.textContent = "Harga Sewa / 2 Hari (Rp)";
+        dpWrapper.classList.remove("hidden");
+      }
+    };
 
-      const { error } = await supabaseClient.from("suits").insert([{
-        id: slugId,
-        name,
-        category: finalCategory,
-        image: document.getElementById("newImage").value.trim(),
-        rental_price: Number(document.getElementById("newPrice").value),
-        dp_amount: Number(document.getElementById("newDp").value),
-        description: document.getElementById("newDesc").value.trim(),
-        stock_s: Number(document.getElementById("newStockS").value),
-        stock_m: Number(document.getElementById("newStockM").value),
-        stock_l: Number(document.getElementById("newStockL").value),
-        stock_xl: Number(document.getElementById("newStockXL").value),
-        stock_xxl: Number(document.getElementById("newStockXXL").value),
-        stock_xxxl: Number(document.getElementById("newStockXXXL").value),
-        is_active: true
-      }]);
+    // Preview & Upload Gambar ke Supabase Storage
+    function setImagePreview(src) {
+      const previewEl = document.getElementById("suitImagePreview");
+      const emptyHint = document.getElementById("suitImageEmptyHint");
+      const cleanSrc = String(src || "").trim();
+      if (!cleanSrc) {
+        previewEl.src = "";
+        previewEl.classList.add("hidden");
+        emptyHint.classList.remove("hidden");
+        return;
+      }
+      previewEl.src = normalizeImageUrl(cleanSrc);
+      previewEl.classList.remove("hidden");
+      emptyHint.classList.add("hidden");
+    }
 
-      if (error) {
-        alert("Gagal menambah jas: " + error.message);
+    window.syncPreviewFromUrlInput = function () {
+      if (pendingSuitImageFile) return;
+      const val = document.getElementById("suitImageUrlInput").value.trim();
+      setImagePreview(val);
+    };
+
+    window.handleSuitImageFileChange = function (event) {
+      const file = event.target.files && event.target.files[0];
+      const statusEl = document.getElementById("uploadStatusText");
+
+      if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = "";
+      }
+
+      if (!file) {
+        pendingSuitImageFile = null;
+        statusEl.textContent = "Format JPG, PNG, atau WebP (maks. 3 MB).";
+        syncPreviewFromUrlInput();
         return;
       }
 
-      e.target.reset();
-      loadAdminData();
+      const maxBytes = 3 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        alert("Ukuran gambar maksimal 3 MB.");
+        event.target.value = "";
+        pendingSuitImageFile = null;
+        return;
+      }
+
+      pendingSuitImageFile = file;
+      previewObjectUrl = URL.createObjectURL(file);
+      setImagePreview(previewObjectUrl);
+      statusEl.textContent = `File siap diupload: ${file.name} (${(file.size / 1024).toFixed(0)} KB)`;
+    };
+
+    async function uploadSuitImageToSupabase(file) {
+      const statusEl = document.getElementById("uploadStatusText");
+      statusEl.textContent = "Mengupload gambar ke Supabase Storage...";
+
+      const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || "jpg"}`;
+      const filePath = `suits/${safeName}`;
+
+      const { error: uploadError } = await supabaseClient.storage
+        .from(SUIT_IMAGE_BUCKET)
+        .upload(filePath, file, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: file.type || "image/jpeg"
+        });
+
+      if (uploadError) {
+        throw new Error("Gagal upload gambar: " + uploadError.message);
+      }
+
+      const { data } = supabaseClient.storage
+        .from(SUIT_IMAGE_BUCKET)
+        .getPublicUrl(filePath);
+
+      if (!data || !data.publicUrl) {
+        throw new Error("Gagal mendapatkan URL publik gambar.");
+      }
+
+      statusEl.textContent = "Gambar berhasil diupload.";
+      return data.publicUrl;
+    }
+
+    window.resetSuitForm = function () {
+      document.getElementById("editingSuitId").value = "";
+      document.getElementById("suitFormTitle").textContent = "Tambah Jas Baru";
+      document.getElementById("suitForm").reset();
+      document.getElementById("suitCategoryInput").value = "Premium";
+      document.getElementById("suitDpInput").value = "150000";
+      document.getElementById("suitActiveInput").checked = true;
+      document.getElementById("stockS").value = "2";
+      document.getElementById("stockM").value = "3";
+      document.getElementById("stockL").value = "4";
+      document.getElementById("stockXL").value = "3";
+      document.getElementById("stockXXL").value = "2";
+      document.getElementById("stockXXXL").value = "1";
+      document.getElementById("uploadStatusText").textContent = "Format JPG, PNG, atau WebP (maks. 3 MB).";
+      document.getElementById("suitFormMessage").innerHTML = "";
+      pendingSuitImageFile = null;
+      if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = "";
+      }
+      togglePriceHints();
+      setImagePreview("");
+    };
+
+    window.editSuit = function (suitId) {
+      const suit = suitsData.find((s) => s.id === suitId);
+      if (!suit) return;
+
+      const isBuy = isPurchaseCategory(suit.category);
+      document.getElementById("editingSuitId").value = suit.id;
+      document.getElementById("suitFormTitle").textContent = `Edit Jas: ${suit.name}`;
+      document.getElementById("suitNameInput").value = suit.name || "";
+      document.getElementById("suitTypeInput").value = isBuy ? "PURCHASE" : "RENTAL";
+      document.getElementById("suitCategoryInput").value = cleanCategoryLabel(suit.category);
+      document.getElementById("suitPriceInput").value = suit.rental_price ?? 0;
+      document.getElementById("suitDpInput").value = suit.dp_amount ?? 0;
+      document.getElementById("suitActiveInput").checked = Boolean(suit.is_active);
+      document.getElementById("suitImageFile").value = "";
+      document.getElementById("suitImageUrlInput").value = suit.image || "";
+      document.getElementById("suitDescInput").value = suit.description || "";
+      document.getElementById("stockS").value = suit.stock_s ?? 0;
+      document.getElementById("stockM").value = suit.stock_m ?? 0;
+      document.getElementById("stockL").value = suit.stock_l ?? 0;
+      document.getElementById("stockXL").value = suit.stock_xl ?? 0;
+      document.getElementById("stockXXL").value = suit.stock_xxl ?? 0;
+      document.getElementById("stockXXXL").value = suit.stock_xxxl ?? 0;
+      document.getElementById("uploadStatusText").textContent = "Pilih file baru jika ingin mengganti foto jas.";
+      document.getElementById("suitFormMessage").innerHTML = "";
+
+      pendingSuitImageFile = null;
+      togglePriceHints();
+      setImagePreview(suit.image || "");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    document.getElementById("suitForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById("suitFormMessage");
+      const saveBtn = document.getElementById("saveSuitBtn");
+      msgEl.innerHTML = "";
+      saveBtn.disabled = true;
+
+      try {
+        let imageUrl = document.getElementById("suitImageUrlInput").value.trim();
+
+        if (pendingSuitImageFile) {
+          imageUrl = await uploadSuitImageToSupabase(pendingSuitImageFile);
+          document.getElementById("suitImageUrlInput").value = imageUrl;
+          pendingSuitImageFile = null;
+          setImagePreview(imageUrl);
+        }
+
+        if (!imageUrl) {
+          imageUrl = FALLBACK_SUIT_IMAGE_URL;
+        }
+
+        const suitType = document.getElementById("suitTypeInput").value;
+        const rawCat = cleanCategoryLabel(document.getElementById("suitCategoryInput").value);
+        const finalCategory = suitType === "PURCHASE" ? `[BELI] ${rawCat}` : rawCat;
+        const priceVal = Number(document.getElementById("suitPriceInput").value || 0);
+        const dpVal = suitType === "PURCHASE" ? priceVal : Number(document.getElementById("suitDpInput").value || 0);
+
+        const payload = {
+          name: document.getElementById("suitNameInput").value.trim(),
+          category: finalCategory,
+          rental_price: priceVal,
+          dp_amount: dpVal,
+          image: imageUrl,
+          description: document.getElementById("suitDescInput").value.trim(),
+          is_active: document.getElementById("suitActiveInput").checked,
+          stock_s: Number(document.getElementById("stockS").value || 0),
+          stock_m: Number(document.getElementById("stockM").value || 0),
+          stock_l: Number(document.getElementById("stockL").value || 0),
+          stock_xl: Number(document.getElementById("stockXL").value || 0),
+          stock_xxl: Number(document.getElementById("stockXXL").value || 0),
+          stock_xxxl: Number(document.getElementById("stockXXXL").value || 0)
+        };
+
+        const editingId = document.getElementById("editingSuitId").value.trim();
+        let dbError = null;
+
+        if (editingId) {
+          const { error } = await supabaseClient.from("suits").update(payload).eq("id", editingId);
+          dbError = error;
+        } else {
+          const { error } = await supabaseClient.from("suits").insert([payload]);
+          dbError = error;
+        }
+
+        if (dbError) {
+          throw new Error("Gagal menyimpan data jas: " + dbError.message);
+        }
+
+        msgEl.innerHTML = `<p class="text-emerald-700 font-semibold">Data jas berhasil disimpan ke katalog.</p>`;
+        await loadSuits();
+        if (!editingId) {
+          resetSuitForm();
+          msgEl.innerHTML = `<p class="text-emerald-700 font-semibold">Jas baru berhasil ditambahkan.</p>`;
+        }
+      } catch (err) {
+        msgEl.innerHTML = `<p class="text-red-600 font-medium">${err.message}</p>`;
+      } finally {
+        saveBtn.disabled = false;
+      }
     });
 
-    async function loadAdminData() {
-      const { data: suits } = await supabaseClient.from("suits").select("*").order("created_at", { ascending: true });
-      suitsById = {};
-      (suits || []).forEach((s) => {
-        suitsById[s.id] = s;
-      });
+    window.deleteSuit = async function (suitId, suitName) {
+      if (!confirm(`Hapus "${suitName}" dari katalog?`)) return;
+      const { error } = await supabaseClient.from("suits").delete().eq("id", suitId);
+      if (error) {
+        alert("Gagal menghapus jas: " + error.message);
+        return;
+      }
+      await loadSuits();
+    };
 
-      const suitsList = document.getElementById("suitsList");
-      suitsList.innerHTML = "";
+    function renderSuitsTable() {
+      const tbody = document.getElementById("suitsTableBody");
+      document.getElementById("statTotalSuits").textContent = String(suitsData.length);
 
-      (suits || []).forEach((s) => {
-        const isBuyItem = String(s.category || "").trim().toLowerCase().startsWith("[beli]");
-        const div = document.createElement("div");
-        div.className = "border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-3";
-        div.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="font-bold text-base">${s.name} <span class="text-xs font-normal text-slate-500">(${s.category})</span></h3>
-              <p class="text-xs text-slate-500">ID: ${s.id} &bull; ${isBuyItem ? "Katalog Pembelian" : "Katalog Sewa (Tarif per 2 hari)"}</p>
-            </div>
-            <button type="button" onclick="deleteSuit('${s.id}')" class="text-xs text-red-600 hover:underline">Hapus Barang</button>
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 text-xs">
-            <div>
-              <label class="block text-slate-600 mb-1">${isBuyItem ? "Harga Beli" : "Harga Sewa / 2 Hari"}</label>
-              <input type="number" id="price-${s.id}" value="${s.rental_price}" class="w-full bg-white border rounded px-2 py-1.5" />
-            </div>
-            <div>
-              <label class="block text-slate-600 mb-1">DP / 2 Hari</label>
-              <input type="number" id="dp-${s.id}" value="${s.dp_amount}" class="w-full bg-white border rounded px-2 py-1.5" />
-            </div>
-            <div>
-              <label class="block text-slate-600 mb-1">Stok S</label>
-              <input type="number" id="s-${s.id}" value="${s.stock_s ?? 0}" min="0" class="w-full bg-white border rounded px-2 py-1.5" />
-            </div>
-            <div>
-              <label class="block text-slate-600 mb-1">Stok M</label>
-              <input type="number" id="m-${s.id}" value="${s.stock_m ?? 0}" min="0" class="w-full bg-white border rounded px-2 py-1.5" />
-            </div>
-            <div>
-              <label class="block text-slate-600 mb-1">Stok L</label>
-              <input type="number" id="l-${s.id}" value="${s.stock_l ?? 0}" min="0" class="w-full bg-white border rounded px-2 py-1.5" />
-            </div>
-            <div>
-              <label class="block text-slate-600 mb-1">Stok XL</label>
-              <input type="number" id="xl-${s.id}" value="${s.stock_xl ?? 0}" min="0" class="w-full bg-white border rounded px-2 py-1.5" />
-            </div>
-            <div>
-              <label class="block text-slate-600 mb-1">Stok XXL</label>
-              <input type="number" id="xxl-${s.id}" value="${s.stock_xxl ?? 0}" min="0" class="w-full bg-white border rounded px-2 py-1.5" />
-            </div>
-            <div>
-              <label class="block text-slate-600 mb-1">Stok XXXL</label>
-              <input type="number" id="xxxl-${s.id}" value="${s.stock_xxxl ?? 0}" min="0" class="w-full bg-white border rounded px-2 py-1.5" />
-            </div>
-          </div>
-          <button type="button" onclick="updateSuit('${s.id}')" class="bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-lg">
-            Simpan Perubahan Stok &amp; Harga
-          </button>
-        `;
-        suitsList.appendChild(div);
-      });
+      if (suitsData.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-slate-500">Belum ada data jas.</td></tr>`;
+        return;
+      }
 
-      const { data: bookings } = await supabaseClient.from("bookings").select("*").order("created_at", { ascending: false });
-      bookingsCache = bookings || [];
-      updateIncomeSummary();
-
-      const tbody = document.getElementById("bookingsTableBody");
       tbody.innerHTML = "";
+      suitsData.forEach((suit) => {
+        const isBuy = isPurchaseCategory(suit.category);
+        const badge = isBuy
+          ? `<span class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">BELI</span>`
+          : `<span class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">SEWA</span>`;
 
-      bookingsCache.forEach((b) => {
-        const currentStatus = normalizeBookingStatusValue(b.status);
-        const selectStyle =
-          currentStatus === "LUNAS"
-            ? "bg-emerald-100 text-emerald-900 border-emerald-300"
-            : currentStatus === "DP"
-              ? "bg-blue-100 text-blue-900 border-blue-300"
-              : currentStatus === "BATAL"
-                ? "bg-red-100 text-red-900 border-red-300"
-                : "bg-amber-100 text-amber-900 border-amber-300";
+        const activeBadge = suit.is_active
+          ? `<span class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Aktif</span>`
+          : `<span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-500">Nonaktif</span>`;
+
+        const stockSummary = `S:${suit.stock_s ?? 0} M:${suit.stock_m ?? 0} L:${suit.stock_l ?? 0} XL:${suit.stock_xl ?? 0} XXL:${suit.stock_xxl ?? 0} XXXL:${suit.stock_xxxl ?? 0}`;
+        const priceSummary = isBuy
+          ? `Beli: <strong>${formatRupiah(suit.rental_price)}</strong>`
+          : `Sewa: <strong>${formatRupiah(suit.rental_price)}</strong> / 2h<br><span class="text-xs text-amber-700">DP: ${formatRupiah(suit.dp_amount)}</span>`;
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td class="p-2.5 font-semibold break-all">${escapeHtml(b.booking_code)}</td>
-          <td class="p-2.5 break-words">${escapeHtml(b.suit_name)} <span class="text-slate-500">(${escapeHtml(b.size)})</span></td>
-          <td class="p-2.5">${escapeHtml(formatDateDash(b.start_date))}<br/>${escapeHtml(formatDateDash(b.end_date))}</td>
-          <td class="p-2.5 break-words">${escapeHtml(b.customer_name)}<br/><span class="text-[11px] text-slate-500 break-all">${escapeHtml(b.customer_phone)}</span></td>
-          <td class="p-2.5 font-medium break-words">${formatRupiah(b.dp_amount)}</td>
-          <td class="p-2.5">
+          <td class="py-3 pr-3">
+            <img src="${normalizeImageUrl(suit.image)}" alt="${suit.name}" class="h-12 w-12 object-cover rounded-lg bg-slate-100 border border-slate-200" />
+          </td>
+          <td class="py-3 px-3">
+            <div class="font-bold text-slate-900">${suit.name}</div>
+            <div class="mt-0.5 flex items-center gap-1.5">${badge} <span class="text-xs text-slate-500">${cleanCategoryLabel(suit.category)}</span></div>
+          </td>
+          <td class="py-3 px-3">${priceSummary}</td>
+          <td class="py-3 px-3 text-xs text-slate-700">${stockSummary}</td>
+          <td class="py-3 px-3">${activeBadge}</td>
+          <td class="py-3 pl-3 text-right whitespace-nowrap space-x-2">
+            <button type="button" onclick="editSuit('${suit.id}')" class="text-xs font-semibold text-blue-700 hover:underline">Edit</button>
+            <button type="button" onclick="deleteSuit('${suit.id}', '${String(suit.name || "").replace(/'/g, "\\'")}')" class="text-xs font-semibold text-red-600 hover:underline">Hapus</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function loadSuits() {
+      const { data, error } = await supabaseClient
+        .from("suits")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (!error) {
+        suitsData = data || [];
+        renderSuitsTable();
+      }
+    }
+
+    window.updateBookingStatus = async function (bookingId, newStatus) {
+      const { error } = await supabaseClient
+        .from("bookings")
+        .update({ status: newStatus })
+        .eq("id", bookingId);
+
+      if (error) {
+        alert("Gagal mengubah status pesanan: " + error.message);
+        return;
+      }
+      await loadBookings();
+    };
+
+    window.sendCustomerWaInvoice = function (bookingId) {
+      const b = bookingsData.find((row) => row.id === bookingId);
+      if (!b) return;
+
+      const msg = [
+        "*INVOICE PESANAN HPJAS*",
+        "--------------------------------",
+        `Kode Pesanan: *${b.booking_code}*`,
+        `Nama: ${b.customer_name}`,
+        `Item: ${b.suit_name} (Ukuran ${b.size})`,
+        `Periode: ${b.start_date} s/d ${b.end_date}`,
+        `DP / Tagihan Awal: *${formatRupiah(b.dp_amount)}*`,
+        `Status: *${b.status}*`,
+        `Admin HPJAS: +${normalizeWhatsAppPhone(ADMIN_WHATSAPP_NUMBER)}`
+      ].join("\n");
+
+      const waDigits = normalizeWhatsAppPhone(b.customer_phone);
+      const url = waDigits
+        ? `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    };
+
+    function renderBookingsTable() {
+      const tbody = document.getElementById("bookingsTableBody");
+      const filterVal = document.getElementById("statusFilterSelect").value;
+
+      const validBookings = bookingsData.filter((b) => String(b.status || "").toUpperCase() !== "BATAL");
+      const totalDp = validBookings.reduce((sum, b) => sum + Number(b.dp_amount || 0), 0);
+      const paidCount = bookingsData.filter((b) => String(b.status || "").toUpperCase() === "LUNAS").length;
+
+      document.getElementById("statTotalBookings").textContent = String(bookingsData.length);
+      document.getElementById("statTotalDp").textContent = formatRupiah(totalDp);
+      document.getElementById("statPaidCount").textContent = String(paidCount);
+
+      const filtered = filterVal === "ALL"
+        ? bookingsData
+        : bookingsData.filter((b) => String(b.status || "") === filterVal);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-slate-500">Tidak ada pesanan untuk filter ini.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = "";
+      filtered.forEach((b) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="py-3 pr-3 font-bold text-slate-900 whitespace-nowrap">${b.booking_code || "-"}</td>
+          <td class="py-3 px-3">
+            <div class="font-semibold text-slate-900">${b.customer_name || "-"}</div>
+            <div class="text-xs text-slate-500">${b.customer_phone || "-"}</div>
+          </td>
+          <td class="py-3 px-3">
+            <div class="font-medium text-slate-800">${b.suit_name || "-"}</div>
+            <div class="text-xs text-slate-500">Ukuran ${b.size || "-"}</div>
+          </td>
+          <td class="py-3 px-3 text-xs text-slate-700 whitespace-nowrap">${b.start_date || "-"} s/d ${b.end_date || "-"}</td>
+          <td class="py-3 px-3 font-semibold text-amber-800 whitespace-nowrap">${formatRupiah(b.dp_amount)}</td>
+          <td class="py-3 px-3">
             <select
-              aria-label="Status Booking ${escapeHtml(b.booking_code)}"
               onchange="updateBookingStatus('${b.id}', this.value)"
-              class="w-full border rounded px-1.5 py-1 text-[11px] font-semibold cursor-pointer ${selectStyle}"
+              class="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold"
             >
-              <option value="PENDING" ${currentStatus === "PENDING" ? "selected" : ""}>PENDING</option>
-              <option value="DP" ${currentStatus === "DP" ? "selected" : ""}>DP</option>
-              <option value="LUNAS" ${currentStatus === "LUNAS" ? "selected" : ""}>LUNAS</option>
-              <option value="BATAL" ${currentStatus === "BATAL" ? "selected" : ""}>BATAL</option>
+              <option value="PENDING_PAYMENT" ${b.status === "PENDING_PAYMENT" ? "selected" : ""}>Menunggu Bayar</option>
+              <option value="DP" ${b.status === "DP" ? "selected" : ""}>DP</option>
+              <option value="LUNAS" ${b.status === "LUNAS" ? "selected" : ""}>Lunas</option>
+              <option value="BATAL" ${b.status === "BATAL" ? "selected" : ""}>Batal</option>
             </select>
           </td>
-          <td class="p-2.5">
+          <td class="py-3 pl-3 text-right whitespace-nowrap">
             <button
               type="button"
-              onclick="openInvoiceForBooking('${b.id}')"
-              class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 text-[11px] font-semibold px-2 py-1.5 rounded text-center"
+              onclick="sendCustomerWaInvoice('${b.id}')"
+              class="text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg transition"
             >
-              Invoice
+              WA Invoice
             </button>
           </td>
         `;
         tbody.appendChild(tr);
       });
+    }
 
-      if (activeInvoiceBookingId) {
-        refreshActiveInvoice();
+    async function loadBookings() {
+      const { data, error } = await supabaseClient
+        .from("bookings")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (!error) {
+        bookingsData = data || [];
+        renderBookingsTable();
       }
     }
 
-    async function updateSuit(id) {
-      const { error } = await supabaseClient.from("suits").update({
-        rental_price: Number(document.getElementById(`price-${id}`).value),
-        dp_amount: Number(document.getElementById(`dp-${id}`).value),
-        stock_s: Number(document.getElementById(`s-${id}`).value),
-        stock_m: Number(document.getElementById(`m-${id}`).value),
-        stock_l: Number(document.getElementById(`l-${id}`).value),
-        stock_xl: Number(document.getElementById(`xl-${id}`).value),
-        stock_xxl: Number(document.getElementById(`xxl-${id}`).value),
-        stock_xxxl: Number(document.getElementById(`xxxl-${id}`).value)
-      }).eq("id", id);
+    window.exportOrdersCsv = function () {
+      const headers = ["Kode Pesanan", "Nama Pelanggan", "No HP/WA", "Item Jas", "Ukuran", "Tanggal Mulai", "Tanggal Selesai", "DP / Tagihan", "Status"];
+      const rows = bookingsData.map((b) => [
+        b.booking_code || "",
+        b.customer_name || "",
+        b.customer_phone || "",
+        b.suit_name || "",
+        b.size || "",
+        b.start_date || "",
+        b.end_date || "",
+        Number(b.dp_amount || 0),
+        b.status || ""
+      ]);
 
-      if (error) {
-        alert("Gagal update: " + error.message);
-        return;
-      }
-      alert("Stok & harga berhasil diperbarui!");
-      loadAdminData();
-    }
+      const csvContent = [headers, ...rows]
+        .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+        .join("\n");
 
-    async function deleteSuit(id) {
-      if (!confirm("Yakin hapus jenis jas ini dari katalog?")) return;
-      const { error } = await supabaseClient.from("suits").delete().eq("id", id);
-      if (error) {
-        alert("Gagal menghapus: " + error.message);
-        return;
-      }
-      loadAdminData();
-    }
+      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `hpjas-pesanan-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
 
-    async function updateBookingStatus(id, status) {
-      const { error } = await supabaseClient.from("bookings").update({ status }).eq("id", id);
-      if (error) {
-        alert("Gagal mengubah status: " + error.message);
-        loadAdminData();
-        return;
-      }
-      loadAdminData();
-    }
-
-    checkSession();
+    window.refreshAllData = async function () {
+      await Promise.all([loadSuits(), loadBookings()]);
+    };
   </script>
 </body>
 </html>
