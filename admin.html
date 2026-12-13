@@ -11,29 +11,46 @@
   </style>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen">
-  <!-- Gerbang Login Admin -->
+  <!-- Gerbang Login Admin (ID & Password diverifikasi lewat RPC Supabase) -->
   <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-slate-950">
     <form id="loginForm" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 max-w-sm w-full shadow-2xl space-y-5">
       <div>
         <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">HPJAS Backoffice</span>
         <h1 class="text-2xl font-bold text-slate-900 mt-1">Masuk Admin</h1>
-        <p class="text-xs text-slate-500 mt-1">Kelola katalog sewa/beli, upload foto jas, stok, dan pesanan.</p>
+        <p class="text-xs text-slate-500 mt-1">Masuk menggunakan ID dan password admin yang terdaftar di Supabase.</p>
       </div>
 
-      <div>
-        <label for="adminPassInput" class="block text-sm font-medium text-slate-700 mb-1">Kode Akses Admin</label>
-        <input
-          type="password"
-          id="adminPassInput"
-          required
-          placeholder="Masukkan kode akses"
-          class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
-        />
-        <p id="loginErrorMsg" class="text-xs text-red-600 mt-1.5 hidden">Kode akses salah. Silakan coba lagi.</p>
+      <div class="space-y-3.5">
+        <div>
+          <label for="adminIdInput" class="block text-sm font-medium text-slate-700 mb-1">ID Admin</label>
+          <input
+            type="text"
+            id="adminIdInput"
+            required
+            autocomplete="username"
+            placeholder="Masukkan ID admin"
+            class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+          />
+        </div>
+
+        <div>
+          <label for="adminPassInput" class="block text-sm font-medium text-slate-700 mb-1">Password Admin</label>
+          <input
+            type="password"
+            id="adminPassInput"
+            required
+            autocomplete="current-password"
+            placeholder="Masukkan password admin"
+            class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400"
+          />
+        </div>
+
+        <p id="loginErrorMsg" class="text-xs text-red-600 hidden">ID atau password admin salah.</p>
       </div>
 
       <button
         type="submit"
+        id="loginSubmitBtn"
         class="w-full bg-slate-950 hover:bg-slate-800 text-amber-400 font-semibold py-2.5 rounded-lg text-sm transition"
       >
         Masuk Dashboard
@@ -71,29 +88,202 @@
       </div>
     </header>
 
-    <main class="max-w-7xl mx-auto px-4 py-8 space-y-8">
-      <!-- Ringkasan Angka Cepat -->
-      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-          <span class="text-xs text-slate-500">Total Item Katalog</span>
-          <p id="statTotalSuits" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+    <main class="max-w-7xl mx-auto px-4 py-6 space-y-8">
+      <!-- 1. Tabel Daftar Pesanan di Paling Atas (dengan Scroll Mandiri) -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-xs uppercase tracking-widest text-emerald-700 font-semibold">Transaksi Masuk</span>
+            <h2 class="text-xl font-bold text-slate-900 mt-0.5">Daftar Pesanan Pelanggan</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="statusFilterSelect" onchange="renderBookingsTable()" class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm">
+              <option value="ALL">Semua Status</option>
+              <option value="PENDING_PAYMENT">Menunggu Bayar</option>
+              <option value="DP">DP</option>
+              <option value="LUNAS">Lunas</option>
+              <option value="BATAL">Batal</option>
+            </select>
+            <button
+              type="button"
+              onclick="refreshAllData()"
+              class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg transition"
+            >
+              Refresh Data
+            </button>
+          </div>
         </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-          <span class="text-xs text-slate-500">Total Pesanan</span>
-          <p id="statTotalBookings" class="text-2xl font-bold text-slate-900 mt-1">0</p>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-          <span class="text-xs text-slate-500">DP / Tagihan Awal Masuk</span>
-          <p id="statTotalDp" class="text-2xl font-bold text-amber-700 mt-1">Rp0</p>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-          <span class="text-xs text-slate-500">Pesanan Lunas</span>
-          <p id="statPaidCount" class="text-2xl font-bold text-emerald-700 mt-1">0</p>
+
+        <div class="max-h-96 overflow-y-auto overflow-x-auto border border-slate-100 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="bg-slate-50 sticky top-0 z-10">
+              <tr class="border-b border-slate-200 text-slate-500 uppercase text-xs">
+                <th class="py-3 px-3">Kode</th>
+                <th class="py-3 px-3">Pelanggan</th>
+                <th class="py-3 px-3">Item &amp; Ukuran</th>
+                <th class="py-3 px-3">Jadwal</th>
+                <th class="py-3 px-3">DP / Tagihan</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="bookingsTableBody" class="divide-y divide-slate-100">
+              <tr><td colspan="7" class="py-4 px-3 text-slate-500">Memuat data pesanan...</td></tr>
+            </tbody>
+          </table>
         </div>
       </section>
 
-      <!-- Bagian 1: Form Tambah / Edit Jas + Upload Gambar -->
-      <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-6">
+      <!-- 2. Tabel Sebelum Kirim Invoice ke Pelanggan (Kiri) + Perhitungan Uang Masuk (Kanan) -->
+      <section class="grid lg:grid-cols-12 gap-6 items-start">
+        <!-- Tabel Pratinjau Sebelum Kirim Invoice -->
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">Konfirmasi Sebelum Kirim</span>
+              <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">Tabel Draft Invoice Pelanggan</h2>
+            </div>
+            <button
+              type="button"
+              onclick="clearInvoiceDraft()"
+              class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg transition"
+            >
+              Bersihkan Tabel
+            </button>
+          </div>
+
+          <p class="text-xs text-slate-500">
+            Klik <strong>+ Invoice</strong> pada daftar pesanan di atas untuk memasukkan item ke tabel ini sebelum dikirim ke WhatsApp pelanggan.
+          </p>
+
+          <div class="max-h-72 overflow-y-auto overflow-x-auto border border-slate-100 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-50 sticky top-0 z-10">
+                <tr class="border-b border-slate-200 text-slate-500 uppercase">
+                  <th class="py-2.5 px-2.5">Kode</th>
+                  <th class="py-2.5 px-2.5">Pelanggan</th>
+                  <th class="py-2.5 px-2.5">Item</th>
+                  <th class="py-2.5 px-2.5">Nominal</th>
+                  <th class="py-2.5 px-2.5">Status</th>
+                  <th class="py-2.5 px-2.5 text-right">Hapus</th>
+                </tr>
+              </thead>
+              <tbody id="invoiceDraftTableBody" class="divide-y divide-slate-100">
+                <tr>
+                  <td colspan="6" class="py-5 px-3 text-center text-slate-400">
+                    Belum ada pesanan di tabel invoice. Klik "+ Invoice" pada pesanan di atas.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+            <div>
+              <span class="text-slate-600">Total Nominal Tabel Invoice:</span>
+              <strong id="invoiceDraftTotalText" class="text-slate-900 ml-1.5">Rp0</strong>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onclick="copyInvoiceDraftText()"
+                class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-semibold px-3.5 py-2 rounded-lg transition"
+              >
+                Salin Teks
+              </button>
+              <button
+                type="button"
+                onclick="sendInvoiceDraftWhatsApp()"
+                class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-lg transition"
+              >
+                Kirim Invoice ke WA
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Perhitungan Uang Yang Sudah Masuk (Di Sebelah Tabel Invoice) -->
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="border-b border-slate-100 pb-3">
+            <span class="text-xs uppercase tracking-widest text-emerald-700 font-semibold">Rekap Kas &amp; Pembayaran</span>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">Perhitungan Uang Masuk</h2>
+          </div>
+
+          <div class="space-y-3 text-sm">
+            <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold text-emerald-800 uppercase">Total Uang Sudah Masuk (DP + Lunas)</p>
+                <p class="text-xs text-emerald-700 mt-0.5">Pesanan berstatus DP &amp; Lunas (tidak termasuk Batal)</p>
+              </div>
+              <span id="moneyTotalMasukText" class="text-lg sm:text-xl font-bold text-emerald-900">Rp0</span>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+              <span class="text-slate-700 font-medium">Uang Masuk Status LUNAS</span>
+              <span id="moneyLunasText" class="font-bold text-emerald-700">Rp0</span>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+              <span class="text-slate-700 font-medium">Uang Masuk Status DP</span>
+              <span id="moneyDpText" class="font-bold text-amber-700">Rp0</span>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80 flex items-center justify-between">
+              <span class="text-slate-700 font-medium">Menunggu Pembayaran (Pending)</span>
+              <span id="moneyPendingText" class="font-bold text-slate-800">Rp0</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1 text-xs">
+              <div class="p-3 rounded-xl border border-slate-200">
+                <span class="text-slate-500">Total Item Katalog</span>
+                <p id="statTotalSuits" class="text-base font-bold text-slate-900 mt-0.5">0</p>
+              </div>
+              <div class="p-3 rounded-xl border border-slate-200">
+                <span class="text-slate-500">Jumlah Pesanan Lunas</span>
+                <p id="statPaidCount" class="text-base font-bold text-emerald-700 mt-0.5">0</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Inventaris Jas (Sewa & Pembelian) -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">Inventaris</span>
+            <h2 class="text-xl font-bold text-slate-900 mt-0.5">Daftar Jas (Sewa &amp; Pembelian)</h2>
+          </div>
+          <button
+            type="button"
+            onclick="loadSuits()"
+            class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg transition"
+          >
+            Refresh Inventaris
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 uppercase text-xs">
+                <th class="py-3 pr-3">Foto</th>
+                <th class="py-3 px-3">Nama &amp; Tipe</th>
+                <th class="py-3 px-3">Harga &amp; DP</th>
+                <th class="py-3 px-3">Stok (S–XXXL)</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 pl-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="suitsTableBody" class="divide-y divide-slate-100">
+              <tr><td colspan="6" class="py-4 text-slate-500">Memuat data jas...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. Form Tambah / Edit Jas + Upload Gambar -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
           <div>
             <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">Manajemen Produk</span>
@@ -211,7 +401,7 @@
                 id="suitImagePreview"
                 src=""
                 alt="Preview Foto Jas"
-                class="hidden h-36 w-full object-cover rounded-lg bg-slate-100"
+                class="hidden h-36 w-full object-contain rounded-lg bg-slate-100"
               />
               <p id="suitImageEmptyHint" class="text-xs text-slate-400 text-center">Preview foto jas akan tampil di sini</p>
             </div>
@@ -271,84 +461,12 @@
           </div>
         </form>
       </section>
-
-      <!-- Bagian 2: Daftar Katalog Jas -->
-      <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">Inventaris</span>
-            <h2 class="text-xl font-bold text-slate-900 mt-0.5">Daftar Jas (Sewa &amp; Pembelian)</h2>
-          </div>
-          <button
-            type="button"
-            onclick="refreshAllData()"
-            class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg transition"
-          >
-            Refresh Data
-          </button>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr class="border-b border-slate-200 text-slate-500 uppercase text-xs">
-                <th class="py-3 pr-3">Foto</th>
-                <th class="py-3 px-3">Nama &amp; Tipe</th>
-                <th class="py-3 px-3">Harga &amp; DP</th>
-                <th class="py-3 px-3">Stok (S–XXXL)</th>
-                <th class="py-3 px-3">Status</th>
-                <th class="py-3 pl-3 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="suitsTableBody" class="divide-y divide-slate-100">
-              <tr><td colspan="6" class="py-4 text-slate-500">Memuat data jas...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- Bagian 3: Daftar Pesanan & Invoice WhatsApp -->
-      <section class="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span class="text-xs uppercase tracking-widest text-emerald-700 font-semibold">Transaksi Masuk</span>
-            <h2 class="text-xl font-bold text-slate-900 mt-0.5">Daftar Pesanan Pelanggan</h2>
-          </div>
-          <select id="statusFilterSelect" onchange="renderBookingsTable()" class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm">
-            <option value="ALL">Semua Status</option>
-            <option value="PENDING_PAYMENT">Menunggu Pembayaran</option>
-            <option value="DP">DP</option>
-            <option value="LUNAS">Lunas</option>
-            <option value="BATAL">Batal</option>
-          </select>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr class="border-b border-slate-200 text-slate-500 uppercase text-xs">
-                <th class="py-3 pr-3">Kode</th>
-                <th class="py-3 px-3">Pelanggan</th>
-                <th class="py-3 px-3">Item &amp; Ukuran</th>
-                <th class="py-3 px-3">Jadwal</th>
-                <th class="py-3 px-3">DP / Tagihan</th>
-                <th class="py-3 px-3">Status</th>
-                <th class="py-3 pl-3 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="bookingsTableBody" class="divide-y divide-slate-100">
-              <tr><td colspan="7" class="py-4 text-slate-500">Memuat data pesanan...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
     </main>
   </div>
 
   <script>
     const SUPABASE_URL = "https://tufripquzmaxudirrtjw.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_RqhWRcwcn6WJgwoir8OJwA_sdpM1w-F";
-    const ADMIN_PASSCODE = "hpjas2026";
     const SUIT_IMAGE_BUCKET = "suit-images";
     const ADMIN_WHATSAPP_NUMBER = "082322010557";
     const FALLBACK_SUIT_IMAGE_URL = "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1000&q=80";
@@ -357,6 +475,7 @@
 
     let suitsData = [];
     let bookingsData = [];
+    let invoiceDraftItems = [];
     let pendingSuitImageFile = null;
     let previewObjectUrl = "";
 
@@ -408,11 +527,12 @@
       return raw;
     }
 
-    // Login & Session Admin
+    // Login Admin melalui Supabase RPC (verify_admin_login)
     const loginScreen = document.getElementById("loginScreen");
     const adminDashboard = document.getElementById("adminDashboard");
     const loginForm = document.getElementById("loginForm");
     const loginErrorMsg = document.getElementById("loginErrorMsg");
+    const loginSubmitBtn = document.getElementById("loginSubmitBtn");
 
     function showDashboard() {
       sessionStorage.setItem("hpjas_admin_authed", "1");
@@ -425,17 +545,38 @@
       sessionStorage.removeItem("hpjas_admin_authed");
       adminDashboard.classList.add("hidden");
       loginScreen.classList.remove("hidden");
+      document.getElementById("adminIdInput").value = "";
       document.getElementById("adminPassInput").value = "";
     };
 
-    loginForm.addEventListener("submit", (e) => {
+    loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const inputVal = document.getElementById("adminPassInput").value.trim();
-      if (inputVal === ADMIN_PASSCODE) {
-        loginErrorMsg.classList.add("hidden");
+      loginErrorMsg.classList.add("hidden");
+      loginSubmitBtn.disabled = true;
+      loginSubmitBtn.textContent = "Memverifikasi...";
+
+      try {
+        const adminId = document.getElementById("adminIdInput").value.trim();
+        const adminPass = document.getElementById("adminPassInput").value;
+
+        const { data, error } = await supabaseClient.rpc("verify_admin_login", {
+          p_admin_id: adminId,
+          p_password: adminPass
+        });
+
+        if (error || data !== true) {
+          loginErrorMsg.textContent = "ID atau password admin salah.";
+          loginErrorMsg.classList.remove("hidden");
+          return;
+        }
+
         showDashboard();
-      } else {
+      } catch {
+        loginErrorMsg.textContent = "Gagal menghubungi server autentikasi.";
         loginErrorMsg.classList.remove("hidden");
+      } finally {
+        loginSubmitBtn.disabled = false;
+        loginSubmitBtn.textContent = "Masuk Dashboard";
       }
     });
 
@@ -566,7 +707,7 @@
     };
 
     window.editSuit = function (suitId) {
-      const suit = suitsData.find((s) => s.id === suitId);
+      const suit = suitsData.find((s) => String(s.id) === String(suitId));
       if (!suit) return;
 
       const isBuy = isPurchaseCategory(suit.category);
@@ -593,7 +734,7 @@
       pendingSuitImageFile = null;
       togglePriceHints();
       setImagePreview(suit.image || "");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      document.getElementById("suitForm").scrollIntoView({ behavior: "smooth" });
     };
 
     document.getElementById("suitForm").addEventListener("submit", async (e) => {
@@ -679,10 +820,12 @@
 
     function renderSuitsTable() {
       const tbody = document.getElementById("suitsTableBody");
-      document.getElementById("statTotalSuits").textContent = String(suitsData.length);
+      const statEl = document.getElementById("statTotalSuits");
+      if (statEl) statEl.textContent = String(suitsData.length);
 
+      if (!tbody) return;
       if (suitsData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-slate-500">Belum ada data jas.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-slate-500">Belum ada data jas di inventaris.</td></tr>`;
         return;
       }
 
@@ -705,10 +848,10 @@
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td class="py-3 pr-3">
-            <img src="${normalizeImageUrl(suit.image)}" alt="${suit.name}" class="h-12 w-12 object-cover rounded-lg bg-slate-100 border border-slate-200" />
+            <img src="${normalizeImageUrl(suit.image)}" alt="${suit.name}" class="h-14 w-12 object-contain rounded-lg bg-slate-100 border border-slate-200" />
           </td>
           <td class="py-3 px-3">
-            <div class="font-bold text-slate-900">${suit.name}</div>
+            <div class="font-bold text-slate-900">${suit.name || "-"}</div>
             <div class="mt-0.5 flex items-center gap-1.5">${badge} <span class="text-xs text-slate-500">${cleanCategoryLabel(suit.category)}</span></div>
           </td>
           <td class="py-3 px-3">${priceSummary}</td>
@@ -724,16 +867,176 @@
     }
 
     async function loadSuits() {
-      const { data, error } = await supabaseClient
-        .from("suits")
-        .select("*")
-        .order("created_at", { ascending: false });
+      const tbody = document.getElementById("suitsTableBody");
+      try {
+        const { data, error } = await supabaseClient
+          .from("suits")
+          .select("*")
+          .order("created_at", { ascending: false });
 
-      if (!error) {
+        if (error) {
+          if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-red-600">Gagal memuat inventaris: ${error.message}</td></tr>`;
+          }
+          return;
+        }
+
         suitsData = data || [];
         renderSuitsTable();
+      } catch (err) {
+        if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-red-600">Error memuat inventaris: ${err.message}</td></tr>`;
+        }
       }
     }
+
+    // Perhitungan Uang Masuk
+    function updateMoneySummary() {
+      let sumLunas = 0;
+      let sumDp = 0;
+      let sumPending = 0;
+      let lunasCount = 0;
+
+      bookingsData.forEach((b) => {
+        const st = String(b.status || "").toUpperCase();
+        const amt = Number(b.dp_amount || 0);
+        if (st === "BATAL" || st === "CANCELLED") return;
+        if (st === "LUNAS") {
+          sumLunas += amt;
+          lunasCount += 1;
+        } else if (st === "DP") {
+          sumDp += amt;
+        } else {
+          sumPending += amt;
+        }
+      });
+
+      const totalMasuk = sumLunas + sumDp;
+      document.getElementById("moneyTotalMasukText").textContent = formatRupiah(totalMasuk);
+      document.getElementById("moneyLunasText").textContent = formatRupiah(sumLunas);
+      document.getElementById("moneyDpText").textContent = formatRupiah(sumDp);
+      document.getElementById("moneyPendingText").textContent = formatRupiah(sumPending);
+      document.getElementById("statPaidCount").textContent = String(lunasCount);
+    }
+
+    // Tabel Pratinjau Sebelum Kirim Invoice
+    function renderInvoiceDraftTable() {
+      const tbody = document.getElementById("invoiceDraftTableBody");
+      const totalEl = document.getElementById("invoiceDraftTotalText");
+      const totalAmt = invoiceDraftItems.reduce((sum, item) => sum + Number(item.dp_amount || 0), 0);
+      if (totalEl) totalEl.textContent = formatRupiah(totalAmt);
+
+      if (!tbody) return;
+      if (invoiceDraftItems.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-5 px-3 text-center text-slate-400">
+              Belum ada pesanan di tabel invoice. Klik "+ Invoice" pada pesanan di atas.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = "";
+      invoiceDraftItems.forEach((item, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="py-2.5 px-2.5 font-bold text-slate-900 whitespace-nowrap">${item.booking_code || "-"}</td>
+          <td class="py-2.5 px-2.5">
+            <div class="font-semibold text-slate-800">${item.customer_name || "-"}</div>
+            <div class="text-slate-500">${item.customer_phone || "-"}</div>
+          </td>
+          <td class="py-2.5 px-2.5">
+            <div class="text-slate-800">${item.suit_name || "-"} (${item.size || "-"})</div>
+            <div class="text-slate-500">${item.start_date || "-"} s/d ${item.end_date || "-"}</div>
+          </td>
+          <td class="py-2.5 px-2.5 font-semibold text-amber-800 whitespace-nowrap">${formatRupiah(item.dp_amount)}</td>
+          <td class="py-2.5 px-2.5 font-semibold text-slate-700">${item.status || "-"}</td>
+          <td class="py-2.5 px-2.5 text-right">
+            <button type="button" onclick="removeInvoiceDraftItem(${idx})" class="text-red-600 font-semibold hover:underline">Batal</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    window.addBookingToInvoiceDraft = function (bookingId) {
+      const b = bookingsData.find((row) => String(row.id) === String(bookingId));
+      if (!b) return;
+      const exists = invoiceDraftItems.some((row) => String(row.id) === String(b.id));
+      if (!exists) {
+        invoiceDraftItems.push(b);
+        renderInvoiceDraftTable();
+      }
+    };
+
+    window.removeInvoiceDraftItem = function (idx) {
+      invoiceDraftItems.splice(idx, 1);
+      renderInvoiceDraftTable();
+    };
+
+    window.clearInvoiceDraft = function () {
+      invoiceDraftItems = [];
+      renderInvoiceDraftTable();
+    };
+
+    function buildDraftInvoiceText() {
+      if (invoiceDraftItems.length === 0) return "";
+      const first = invoiceDraftItems[0];
+      const totalAmt = invoiceDraftItems.reduce((sum, item) => sum + Number(item.dp_amount || 0), 0);
+
+      const lines = [
+        "*INVOICE PESANAN HPJAS*",
+        "--------------------------------",
+        `Pelanggan: *${first.customer_name || "-"}*`,
+        `No. WA/HP: ${first.customer_phone || "-"}`,
+        "",
+        "*Rincian Pesanan:*"
+      ];
+
+      invoiceDraftItems.forEach((p, idx) => {
+        lines.push(
+          `${idx + 1}. *${p.booking_code}* — ${p.suit_name} (Ukuran ${p.size})`,
+          `   Periode: ${p.start_date} s/d ${p.end_date} | Nominal: ${formatRupiah(p.dp_amount)} | Status: ${p.status}`
+        );
+      });
+
+      lines.push(
+        "--------------------------------",
+        `Total Tagihan / Tercatat: *${formatRupiah(totalAmt)}*`,
+        `Admin HPJAS: +${normalizeWhatsAppPhone(ADMIN_WHATSAPP_NUMBER)}`
+      );
+
+      return lines.join("\n");
+    }
+
+    window.copyInvoiceDraftText = async function () {
+      const text = buildDraftInvoiceText();
+      if (!text) {
+        alert("Tabel invoice masih kosong.");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        alert("Teks invoice berhasil disalin!");
+      } catch {
+        alert("Gagal menyalin otomatis.");
+      }
+    };
+
+    window.sendInvoiceDraftWhatsApp = function () {
+      if (invoiceDraftItems.length === 0) {
+        alert("Tambahkan minimal 1 pesanan ke tabel invoice terlebih dahulu.");
+        return;
+      }
+      const msg = buildDraftInvoiceText();
+      const waDigits = normalizeWhatsAppPhone(invoiceDraftItems[0].customer_phone);
+      const url = waDigits
+        ? `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    };
 
     window.updateBookingStatus = async function (bookingId, newStatus) {
       const { error } = await supabaseClient
@@ -748,47 +1051,20 @@
       await loadBookings();
     };
 
-    window.sendCustomerWaInvoice = function (bookingId) {
-      const b = bookingsData.find((row) => row.id === bookingId);
-      if (!b) return;
-
-      const msg = [
-        "*INVOICE PESANAN HPJAS*",
-        "--------------------------------",
-        `Kode Pesanan: *${b.booking_code}*`,
-        `Nama: ${b.customer_name}`,
-        `Item: ${b.suit_name} (Ukuran ${b.size})`,
-        `Periode: ${b.start_date} s/d ${b.end_date}`,
-        `DP / Tagihan Awal: *${formatRupiah(b.dp_amount)}*`,
-        `Status: *${b.status}*`,
-        `Admin HPJAS: +${normalizeWhatsAppPhone(ADMIN_WHATSAPP_NUMBER)}`
-      ].join("\n");
-
-      const waDigits = normalizeWhatsAppPhone(b.customer_phone);
-      const url = waDigits
-        ? `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`
-        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-      window.open(url, "_blank", "noopener,noreferrer");
-    };
-
     function renderBookingsTable() {
       const tbody = document.getElementById("bookingsTableBody");
       const filterVal = document.getElementById("statusFilterSelect").value;
 
-      const validBookings = bookingsData.filter((b) => String(b.status || "").toUpperCase() !== "BATAL");
-      const totalDp = validBookings.reduce((sum, b) => sum + Number(b.dp_amount || 0), 0);
-      const paidCount = bookingsData.filter((b) => String(b.status || "").toUpperCase() === "LUNAS").length;
+      updateMoneySummary();
+      renderInvoiceDraftTable();
 
-      document.getElementById("statTotalBookings").textContent = String(bookingsData.length);
-      document.getElementById("statTotalDp").textContent = formatRupiah(totalDp);
-      document.getElementById("statPaidCount").textContent = String(paidCount);
-
+      if (!tbody) return;
       const filtered = filterVal === "ALL"
         ? bookingsData
         : bookingsData.filter((b) => String(b.status || "") === filterVal);
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-slate-500">Tidak ada pesanan untuk filter ini.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-slate-500">Tidak ada pesanan untuk filter ini.</td></tr>`;
         return;
       }
 
@@ -796,7 +1072,7 @@
       filtered.forEach((b) => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td class="py-3 pr-3 font-bold text-slate-900 whitespace-nowrap">${b.booking_code || "-"}</td>
+          <td class="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">${b.booking_code || "-"}</td>
           <td class="py-3 px-3">
             <div class="font-semibold text-slate-900">${b.customer_name || "-"}</div>
             <div class="text-xs text-slate-500">${b.customer_phone || "-"}</div>
@@ -818,13 +1094,13 @@
               <option value="BATAL" ${b.status === "BATAL" ? "selected" : ""}>Batal</option>
             </select>
           </td>
-          <td class="py-3 pl-3 text-right whitespace-nowrap">
+          <td class="py-3 px-3 text-right whitespace-nowrap">
             <button
               type="button"
-              onclick="sendCustomerWaInvoice('${b.id}')"
+              onclick="addBookingToInvoiceDraft('${b.id}')"
               class="text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg transition"
             >
-              WA Invoice
+              + Invoice
             </button>
           </td>
         `;
@@ -833,14 +1109,26 @@
     }
 
     async function loadBookings() {
-      const { data, error } = await supabaseClient
-        .from("bookings")
-        .select("*")
-        .order("created_at", { ascending: false });
+      const tbody = document.getElementById("bookingsTableBody");
+      try {
+        const { data, error } = await supabaseClient
+          .from("bookings")
+          .select("*")
+          .order("created_at", { ascending: false });
 
-      if (!error) {
+        if (error) {
+          if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-red-600">Gagal memuat pesanan: ${error.message}</td></tr>`;
+          }
+          return;
+        }
+
         bookingsData = data || [];
         renderBookingsTable();
+      } catch (err) {
+        if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-red-600">Error memuat pesanan: ${err.message}</td></tr>`;
+        }
       }
     }
 
