@@ -73,7 +73,7 @@
       <div>
         <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">Layanan Penyewaan</span>
         <h2 class="text-2xl md:text-3xl font-bold text-slate-900 mt-1">Katalog Sewa Jas HPJAS</h2>
-        <p class="text-slate-600 text-sm mt-1">Harga sewa tertera per 2 hari dengan minimal sewa 2 hari. Klik "Sewa Jas Ini" untuk mengisi form.</p>
+        <p class="text-slate-600 text-sm mt-1">Harga sewa tertera per 2 hari dengan minimal sewa 2 hari. Klik gambar untuk memperbesar.</p>
       </div>
     </div>
 
@@ -88,7 +88,7 @@
       <div>
         <span class="text-xs uppercase tracking-widest text-emerald-700 font-semibold">Layanan Pembelian</span>
         <h2 class="text-2xl md:text-3xl font-bold text-slate-900 mt-1">Katalog Pembelian Jas HPJAS</h2>
-        <p class="text-slate-600 text-sm mt-1">Koleksi khusus untuk pembelian langsung. Klik "Beli Jas Ini" untuk menambahkan ke daftar pembelian.</p>
+        <p class="text-slate-600 text-sm mt-1">Koleksi khusus untuk pembelian langsung. Klik gambar untuk memperbesar atau "Beli Jas Ini".</p>
       </div>
     </div>
 
@@ -342,6 +342,47 @@
     </div>
   </section>
 
+  <!-- Modal Lightbox Perbesar Gambar Jas -->
+  <div
+    id="imageLightboxModal"
+    onclick="if (event.target === this) closeImageLightbox()"
+    class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-xs flex flex-col items-center justify-center p-4"
+  >
+    <div class="w-full max-w-4xl flex items-center justify-between gap-3 text-white mb-3">
+      <p id="lightboxCaption" class="text-sm sm:text-base font-semibold truncate">Preview Foto Jas</p>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onclick="toggleLightboxZoom()"
+          id="lightboxZoomBtn"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/15 hover:bg-white/25 text-white transition"
+        >
+          Perbesar (Zoom)
+        </button>
+        <button
+          type="button"
+          onclick="closeImageLightbox()"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 transition"
+        >
+          Tutup &times;
+        </button>
+      </div>
+    </div>
+
+    <div
+      id="lightboxScrollContainer"
+      class="max-w-5xl max-h-[82vh] w-full overflow-auto flex items-center justify-center rounded-2xl bg-slate-900/60 border border-white/10 p-2"
+    >
+      <img
+        id="lightboxImageEl"
+        src=""
+        alt="Foto Jas Diperbesar"
+        onclick="toggleLightboxZoom()"
+        class="max-h-[78vh] w-auto max-w-full object-contain rounded-xl cursor-zoom-in transition-transform duration-200"
+      />
+    </div>
+  </div>
+
   <!-- Pop-up Syarat & Ketentuan Sewa -->
   <div id="rentalTermsModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5">
@@ -408,8 +449,55 @@
     let currentMode = "RENTAL";
     let selectedItems = [];
     let currentItemAvailable = false;
+    let lightboxZoomed = false;
 
     document.getElementById("yearNow").textContent = new Date().getFullYear();
+
+    // Lightbox Perbesar Gambar
+    window.openImageLightbox = function (imgUrl, title) {
+      const modal = document.getElementById("imageLightboxModal");
+      const imgEl = document.getElementById("lightboxImageEl");
+      const captionEl = document.getElementById("lightboxCaption");
+      const zoomBtn = document.getElementById("lightboxZoomBtn");
+      if (!modal || !imgEl) return;
+
+      lightboxZoomed = false;
+      imgEl.src = imgUrl;
+      imgEl.alt = title || "Foto Jas";
+      imgEl.className = "max-h-[78vh] w-auto max-w-full object-contain rounded-xl cursor-zoom-in transition-all duration-200";
+      if (captionEl) captionEl.textContent = title || "Preview Foto Jas";
+      if (zoomBtn) zoomBtn.textContent = "Perbesar (Zoom)";
+      modal.classList.remove("hidden");
+    };
+
+    window.toggleLightboxZoom = function () {
+      const imgEl = document.getElementById("lightboxImageEl");
+      const zoomBtn = document.getElementById("lightboxZoomBtn");
+      if (!imgEl) return;
+
+      lightboxZoomed = !lightboxZoomed;
+      if (lightboxZoomed) {
+        imgEl.className = "max-h-none w-auto max-w-none scale-125 origin-top object-contain rounded-xl cursor-zoom-out transition-all duration-200 my-6";
+        if (zoomBtn) zoomBtn.textContent = "Perkecil";
+      } else {
+        imgEl.className = "max-h-[78vh] w-auto max-w-full object-contain rounded-xl cursor-zoom-in transition-all duration-200";
+        if (zoomBtn) zoomBtn.textContent = "Perbesar (Zoom)";
+      }
+    };
+
+    window.closeImageLightbox = function () {
+      const modal = document.getElementById("imageLightboxModal");
+      const imgEl = document.getElementById("lightboxImageEl");
+      if (modal) modal.classList.add("hidden");
+      if (imgEl) imgEl.src = "";
+      lightboxZoomed = false;
+    };
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeImageLightbox();
+      }
+    });
 
     function normalizeImageUrl(url) {
       const raw = String(url || "").trim();
@@ -679,6 +767,15 @@
       }
     }
 
+    function escapeHtmlAttr(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
     function renderCatalogs() {
       rentalCatalogGrid.innerHTML = "";
       purchaseCatalogGrid.innerHTML = "";
@@ -688,10 +785,26 @@
       } else {
         rentalCatalog.forEach((suit) => {
           const imgSrc = normalizeImageUrl(suit.image);
+          const safeSrc = escapeHtmlAttr(imgSrc);
+          const safeName = escapeHtmlAttr(suit.name);
           const card = document.createElement("article");
           card.className = "bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm flex flex-col";
           card.innerHTML = `
-            <img src="${imgSrc}" alt="${suit.name}" class="h-52 w-full object-cover bg-slate-200" />
+            <div class="relative group h-72 w-full bg-slate-100 border-b border-slate-100 flex items-center justify-center overflow-hidden">
+              <img
+                src="${safeSrc}"
+                alt="${safeName}"
+                onclick="openImageLightbox('${safeSrc}', '${safeName}')"
+                class="h-full w-full object-contain cursor-zoom-in transition-transform duration-300 group-hover:scale-[1.02]"
+              />
+              <button
+                type="button"
+                onclick="openImageLightbox('${safeSrc}', '${safeName}')"
+                class="absolute bottom-2.5 right-2.5 bg-slate-950/75 hover:bg-slate-950 text-white text-xs font-medium px-2.5 py-1.5 rounded-lg backdrop-blur-xs transition"
+              >
+                Perbesar
+              </button>
+            </div>
             <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
               <div class="space-y-2">
                 <span class="text-xs font-semibold text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">${suit.cleanCategory}</span>
@@ -723,10 +836,26 @@
       } else {
         purchaseCatalog.forEach((suit) => {
           const imgSrc = normalizeImageUrl(suit.image);
+          const safeSrc = escapeHtmlAttr(imgSrc);
+          const safeName = escapeHtmlAttr(suit.name);
           const card = document.createElement("article");
           card.className = "bg-white border border-emerald-200 rounded-2xl overflow-hidden shadow-sm flex flex-col";
           card.innerHTML = `
-            <img src="${imgSrc}" alt="${suit.name}" class="h-52 w-full object-cover bg-slate-200" />
+            <div class="relative group h-72 w-full bg-slate-100 border-b border-slate-100 flex items-center justify-center overflow-hidden">
+              <img
+                src="${safeSrc}"
+                alt="${safeName}"
+                onclick="openImageLightbox('${safeSrc}', '${safeName}')"
+                class="h-full w-full object-contain cursor-zoom-in transition-transform duration-300 group-hover:scale-[1.02]"
+              />
+              <button
+                type="button"
+                onclick="openImageLightbox('${safeSrc}', '${safeName}')"
+                class="absolute bottom-2.5 right-2.5 bg-slate-950/75 hover:bg-slate-950 text-white text-xs font-medium px-2.5 py-1.5 rounded-lg backdrop-blur-xs transition"
+              >
+                Perbesar
+              </button>
+            </div>
             <div class="p-5 flex-1 flex flex-col justify-between space-y-4">
               <div class="space-y-2">
                 <span class="text-xs font-semibold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">Beli &bull; ${suit.cleanCategory}</span>
