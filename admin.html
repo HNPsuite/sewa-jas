@@ -11,7 +11,7 @@
   </style>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen">
-  <!-- Gerbang Login Admin -->
+  <!-- Gerbang Login Admin (ID & Password diverifikasi lewat RPC Supabase) -->
   <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-slate-950">
     <form id="loginForm" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 max-w-sm w-full shadow-2xl space-y-5">
       <div>
@@ -89,13 +89,12 @@
     </header>
 
     <main class="max-w-7xl mx-auto px-4 py-6 space-y-8">
-      <!-- 1. Tabel Daftar Pesanan -->
+      <!-- 1. Tabel Daftar Pesanan di Paling Atas (dengan Scroll Mandiri) -->
       <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span class="text-xs uppercase tracking-widest text-emerald-700 font-semibold">Transaksi Masuk</span>
             <h2 class="text-xl font-bold text-slate-900 mt-0.5">Daftar Pesanan Pelanggan</h2>
-            <p id="lastUpdatedText" class="text-xs text-slate-400 mt-0.5">Update otomatis aktif</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="statusFilterSelect" onchange="renderBookingsTable()" class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm">
@@ -135,8 +134,9 @@
         </div>
       </section>
 
-      <!-- 2. Draft Invoice + Perhitungan Uang Masuk -->
+      <!-- 2. Tabel Sebelum Kirim Invoice ke Pelanggan (Kiri) + Perhitungan Uang Masuk (Kanan) -->
       <section class="grid lg:grid-cols-12 gap-6 items-start">
+        <!-- Tabel Pratinjau Sebelum Kirim Invoice -->
         <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
@@ -202,6 +202,7 @@
           </div>
         </div>
 
+        <!-- Perhitungan Uang Yang Sudah Masuk (Di Sebelah Tabel Invoice) -->
         <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
           <div class="border-b border-slate-100 pb-3">
             <span class="text-xs uppercase tracking-widest text-emerald-700 font-semibold">Rekap Kas &amp; Pembayaran</span>
@@ -246,7 +247,7 @@
         </div>
       </section>
 
-      <!-- 3. Inventaris Jas -->
+      <!-- 3. Inventaris Jas (Sewa & Pembelian) -->
       <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -281,7 +282,7 @@
         </div>
       </section>
 
-      <!-- 4. Form Tambah / Edit Jas -->
+      <!-- 4. Form Tambah / Edit Jas + Upload Gambar -->
       <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
           <div>
@@ -364,7 +365,7 @@
             </div>
           </div>
 
-          <!-- Upload Gambar -->
+          <!-- Upload Gambar ke Supabase Storage + URL Manual -->
           <div class="grid lg:grid-cols-12 gap-5 items-start bg-slate-50 border border-slate-200 rounded-xl p-4">
             <div class="lg:col-span-8 space-y-3">
               <div>
@@ -469,7 +470,8 @@
     const SUIT_IMAGE_BUCKET = "suit-images";
     const ADMIN_WHATSAPP_NUMBER = "082322010557";
     const FALLBACK_SUIT_IMAGE_URL = "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1000&q=80";
-    const BOOKINGS_POLL_INTERVAL_MS = 15000;
+    // Ubah ke false jika start_date & end_date di DB sudah menyimpan tanggal pesanan asli tanpa buffer H-1/H+1
+    const INVOICE_HAS_BUFFER = true;
 
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -478,10 +480,6 @@
     let invoiceDraftItems = [];
     let pendingSuitImageFile = null;
     let previewObjectUrl = "";
-
-    let bookingsRealtimeChannel = null;
-    let bookingsPollTimer = null;
-    let bookingsReloadDebounce = null;
 
     function formatRupiah(num) {
       return "Rp" + Number(num || 0).toLocaleString("id-ID");
@@ -494,6 +492,22 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+    }
+
+    function shiftIsoDate(isoDate, deltaDays) {
+      if (!isoDate) return "-";
+      const [y, m, d] = String(isoDate).split("-").map(Number);
+      if (!y || !m || !d) return isoDate;
+      const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function formatInvoicePeriod(startDate, endDate, hasBuffer = INVOICE_HAS_BUFFER) {
+      if (!startDate || !endDate) return "-";
+      if (!hasBuffer) return `${startDate} s/d ${endDate}`;
+      const realStart = shiftIsoDate(startDate, 1);
+      const realEnd = shiftIsoDate(endDate, -1);
+      return realStart <= realEnd ? `${realStart} s/d ${realEnd}` : `${startDate} s/d ${endDate}`;
     }
 
     function normalizeBookingStatus(rawStatus) {
@@ -560,11 +574,9 @@
       loginScreen.classList.add("hidden");
       adminDashboard.classList.remove("hidden");
       refreshAllData();
-      startAutoUpdate();
     }
 
     window.logoutAdmin = function () {
-      stopAutoUpdate();
       sessionStorage.removeItem("hpjas_admin_authed");
       adminDashboard.classList.add("hidden");
       loginScreen.classList.remove("hidden");
@@ -602,6 +614,10 @@
         loginSubmitBtn.textContent = "Masuk Dashboard";
       }
     });
+
+    if (sessionStorage.getItem("hpjas_admin_authed") === "1") {
+      showDashboard();
+    }
 
     // Toggle Sewa vs Pembelian di Form
     window.togglePriceHints = function () {
@@ -968,7 +984,7 @@
           </td>
           <td class="py-2.5 px-2.5">
             <div class="text-slate-800">${escapeHtml(item.suit_name || "-")} (${escapeHtml(item.size || "-")})</div>
-            <div class="text-slate-500">${escapeHtml(item.start_date || "-")} s/d ${escapeHtml(item.end_date || "-")}</div>
+            <div class="text-slate-500">${escapeHtml(formatInvoicePeriod(item.start_date, item.end_date))}</div>
           </td>
           <td class="py-2.5 px-2.5 font-semibold text-amber-800 whitespace-nowrap">${formatRupiah(item.dp_amount)}</td>
           <td class="py-2.5 px-2.5 font-semibold text-slate-700">${escapeHtml(normalizeBookingStatus(item.status))}</td>
@@ -1015,9 +1031,10 @@
       ];
 
       invoiceDraftItems.forEach((p, idx) => {
+        const periodLabel = formatInvoicePeriod(p.start_date, p.end_date);
         lines.push(
           `${idx + 1}. *${p.booking_code}* — ${p.suit_name} (Ukuran ${p.size})`,
-          `   Periode: ${p.start_date} s/d ${p.end_date} | Nominal: ${formatRupiah(p.dp_amount)} | Status: ${normalizeBookingStatus(p.status)}`
+          `   Periode: ${periodLabel} | Nominal: ${formatRupiah(p.dp_amount)} | Status: ${normalizeBookingStatus(p.status)}`
         );
       });
 
@@ -1145,11 +1162,6 @@
 
         bookingsData = data || [];
         renderBookingsTable();
-
-        const stampEl = document.getElementById("lastUpdatedText");
-        if (stampEl) {
-          stampEl.textContent = "Update otomatis aktif • terakhir: " + new Date().toLocaleTimeString("id-ID");
-        }
       } catch (err) {
         if (tbody) {
           tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-red-600">Error memuat pesanan: ${escapeHtml(err.message)}</td></tr>`;
@@ -1187,65 +1199,7 @@
     window.refreshAllData = async function () {
       await Promise.all([loadSuits(), loadBookings()]);
     };
-
-    // ===== Auto-update daftar pesanan (Realtime + polling cadangan) =====
-    function isBookingRowBeingEdited() {
-      const el = document.activeElement;
-      return Boolean(el && el.tagName === "SELECT" && el.closest("#bookingsTableBody"));
-    }
-
-    function reloadBookingsIfIdle() {
-      if (isBookingRowBeingEdited()) return;
-      loadBookings();
-    }
-
-    function scheduleBookingsReload() {
-      clearTimeout(bookingsReloadDebounce);
-      bookingsReloadDebounce = setTimeout(reloadBookingsIfIdle, 400);
-    }
-
-    function startAutoUpdate() {
-      stopAutoUpdate();
-
-      // Realtime: update seketika saat ada pesanan baru / status berubah
-      try {
-        bookingsRealtimeChannel = supabaseClient
-          .channel("bookings-live")
-          .on("postgres_changes", { event: "*", schema: "public", table: "bookings" }, scheduleBookingsReload)
-          .subscribe();
-      } catch (err) {
-        console.warn("Realtime tidak aktif, memakai polling saja:", err);
-      }
-
-      // Cadangan: cek ulang berkala (hanya saat tab sedang dibuka)
-      bookingsPollTimer = setInterval(() => {
-        if (!document.hidden) reloadBookingsIfIdle();
-      }, BOOKINGS_POLL_INTERVAL_MS);
-    }
-
-    function stopAutoUpdate() {
-      if (bookingsRealtimeChannel) {
-        supabaseClient.removeChannel(bookingsRealtimeChannel);
-        bookingsRealtimeChannel = null;
-      }
-      if (bookingsPollTimer) {
-        clearInterval(bookingsPollTimer);
-        bookingsPollTimer = null;
-      }
-      clearTimeout(bookingsReloadDebounce);
-    }
-
-    // Saat kembali ke tab admin, langsung segarkan data
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && !adminDashboard.classList.contains("hidden")) {
-        reloadBookingsIfIdle();
-      }
-    });
-
-    // ===== Auto-login (HARUS di paling bawah, setelah semua fungsi terdefinisi) =====
-    if (sessionStorage.getItem("hpjas_admin_authed") === "1") {
-      showDashboard();
-    }
   </script>
 </body>
 </html>
+```[cite: 11]
