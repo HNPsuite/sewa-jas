@@ -65,13 +65,16 @@
 
   <!-- Katalog Terpisah 1: Persewaan -->
   <section id="katalog-sewa" class="max-w-6xl mx-auto px-4 py-12">
-    <div class="mb-8 flex flex-wrap items-end justify-between gap-2">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-2">
       <div>
         <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">Layanan Penyewaan</span>
         <h2 class="text-2xl md:text-3xl font-bold text-slate-900 mt-1">Katalog Sewa Jas HPJAS</h2>
         <p class="text-slate-600 text-sm mt-1">Harga sewa tertera per 2 hari dengan minimal sewa 2 hari. Klik gambar untuk memperbesar.</p>
       </div>
     </div>
+
+    <!-- Subkatalog Sewa -->
+    <div id="rentalSubcatalogBar" class="mb-6 flex flex-wrap items-center gap-2"></div>
 
     <div id="rentalCatalogGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
       <p class="text-sm text-slate-500">Memuat katalog sewa...</p>
@@ -80,13 +83,16 @@
 
   <!-- Katalog Terpisah 2: Pembelian -->
   <section id="katalog-beli" class="max-w-6xl mx-auto px-4 py-12 border-t border-slate-200">
-    <div class="mb-8 flex flex-wrap items-end justify-between gap-2">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-2">
       <div>
         <span class="text-xs uppercase tracking-widest text-emerald-700 font-semibold">Layanan Pembelian</span>
         <h2 class="text-2xl md:text-3xl font-bold text-slate-900 mt-1">Katalog Pembelian Jas HPJAS</h2>
         <p class="text-slate-600 text-sm mt-1">Koleksi khusus untuk pembelian langsung. Klik gambar untuk memperbesar atau "Beli Jas Ini".</p>
       </div>
     </div>
+
+    <!-- Subkatalog Pembelian -->
+    <div id="purchaseSubcatalogBar" class="mb-6 flex flex-wrap items-center gap-2"></div>
 
     <div id="purchaseCatalogGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
       <p class="text-sm text-slate-500">Memuat katalog pembelian...</p>
@@ -442,6 +448,8 @@
 
     let rentalCatalog = [];
     let purchaseCatalog = [];
+    let activeRentalSubcat = "ALL";
+    let activePurchaseSubcat = "ALL";
     let currentMode = "RENTAL";
     let selectedItems = [];
     let currentItemAvailable = false;
@@ -550,6 +558,8 @@
 
     initContactAndMapLinks();
 
+    const rentalSubcatalogBar = document.getElementById("rentalSubcatalogBar");
+    const purchaseSubcatalogBar = document.getElementById("purchaseSubcatalogBar");
     const rentalCatalogGrid = document.getElementById("rentalCatalogGrid");
     const purchaseCatalogGrid = document.getElementById("purchaseCatalogGrid");
     const modeRentalTab = document.getElementById("modeRentalTab");
@@ -595,6 +605,56 @@
         .replace(/^beli\s*[-:]?\s*/i, "")
         .trim() || "Koleksi Jas";
     }
+
+    function escapeHtmlAttr(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function buildSubcatalogBar(container, items, activeKey, mode) {
+      if (!container) return;
+      container.innerHTML = "";
+
+      const counts = new Map();
+      items.forEach((item) => {
+        const label = item.cleanCategory || "Koleksi Jas";
+        counts.set(label, (counts.get(label) || 0) + 1);
+      });
+
+      const subcats = Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0], "id"));
+      const entries = [["ALL", `Semua (${items.length})`], ...subcats.map(([label, cnt]) => [label, `${label} (${cnt})`])];
+
+      entries.forEach(([key, text]) => {
+        const isActive = activeKey === key;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = text;
+        if (mode === "PURCHASE") {
+          btn.className = isActive
+            ? "px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-700 text-white shadow-xs transition"
+            : "px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:border-emerald-500 hover:text-emerald-700 transition";
+        } else {
+          btn.className = isActive
+            ? "px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-950 text-amber-400 shadow-xs transition"
+            : "px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:border-amber-500 hover:text-amber-700 transition";
+        }
+        btn.onclick = () => selectSubcatalog(mode, key);
+        container.appendChild(btn);
+      });
+    }
+
+    window.selectSubcatalog = function (mode, subcatKey) {
+      if (mode === "PURCHASE") {
+        activePurchaseSubcat = subcatKey;
+      } else {
+        activeRentalSubcat = subcatKey;
+      }
+      renderCatalogs();
+    };
 
     function buildInvoiceMessage({ orderCode, customerName, customerPhone, items, totalPrice, totalInitialPay }) {
       const lines = [
@@ -763,23 +823,25 @@
       }
     }
 
-    function escapeHtmlAttr(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-    }
-
     function renderCatalogs() {
+      buildSubcatalogBar(rentalSubcatalogBar, rentalCatalog, activeRentalSubcat, "RENTAL");
+      buildSubcatalogBar(purchaseSubcatalogBar, purchaseCatalog, activePurchaseSubcat, "PURCHASE");
+
+      const visibleRentals = activeRentalSubcat === "ALL"
+        ? rentalCatalog
+        : rentalCatalog.filter((s) => s.cleanCategory === activeRentalSubcat);
+
+      const visiblePurchases = activePurchaseSubcat === "ALL"
+        ? purchaseCatalog
+        : purchaseCatalog.filter((s) => s.cleanCategory === activePurchaseSubcat);
+
       rentalCatalogGrid.innerHTML = "";
       purchaseCatalogGrid.innerHTML = "";
 
-      if (rentalCatalog.length === 0) {
-        rentalCatalogGrid.innerHTML = `<p class="text-sm text-slate-500">Belum ada koleksi sewa tersedia.</p>`;
+      if (visibleRentals.length === 0) {
+        rentalCatalogGrid.innerHTML = `<p class="text-sm text-slate-500">Belum ada koleksi sewa pada subkatalog ini.</p>`;
       } else {
-        rentalCatalog.forEach((suit) => {
+        visibleRentals.forEach((suit) => {
           const imgSrc = normalizeImageUrl(suit.image);
           const safeSrc = escapeHtmlAttr(imgSrc);
           const safeName = escapeHtmlAttr(suit.name);
@@ -827,10 +889,10 @@
         });
       }
 
-      if (purchaseCatalog.length === 0) {
-        purchaseCatalogGrid.innerHTML = `<p class="text-sm text-slate-500">Belum ada koleksi pembelian tersedia. Tambahkan produk dengan kategori "[BELI] ..." di halaman admin.</p>`;
+      if (visiblePurchases.length === 0) {
+        purchaseCatalogGrid.innerHTML = `<p class="text-sm text-slate-500">Belum ada koleksi pembelian pada subkatalog ini. Tambahkan produk dengan kategori "[BELI] ..." di halaman admin.</p>`;
       } else {
-        purchaseCatalog.forEach((suit) => {
+        visiblePurchases.forEach((suit) => {
           const imgSrc = normalizeImageUrl(suit.image);
           const safeSrc = escapeHtmlAttr(imgSrc);
           const safeName = escapeHtmlAttr(suit.name);
@@ -918,6 +980,13 @@
 
       purchaseCatalog = mapped.filter((item) => item.isPurchase);
       rentalCatalog = mapped.filter((item) => !item.isPurchase);
+
+      if (activeRentalSubcat !== "ALL" && !rentalCatalog.some((s) => s.cleanCategory === activeRentalSubcat)) {
+        activeRentalSubcat = "ALL";
+      }
+      if (activePurchaseSubcat !== "ALL" && !purchaseCatalog.some((s) => s.cleanCategory === activePurchaseSubcat)) {
+        activePurchaseSubcat = "ALL";
+      }
 
       renderCatalogs();
       populateSuitDropdown();
