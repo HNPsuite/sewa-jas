@@ -562,6 +562,10 @@
       return raw;
     }
 
+    window.refreshAllData = async function () {
+      await Promise.all([loadSuits(), loadBookings()]);
+    };
+
     // Login Admin melalui Supabase RPC (verify_admin_login)
     const loginScreen = document.getElementById("loginScreen");
     const adminDashboard = document.getElementById("adminDashboard");
@@ -925,7 +929,6 @@
       }
     }
 
-    // Perhitungan Uang Masuk
     function updateMoneySummary() {
       let sumLunas = 0;
       let sumDp = 0;
@@ -954,7 +957,6 @@
       document.getElementById("statPaidCount").textContent = String(lunasCount);
     }
 
-    // Tabel Pratinjau Sebelum Kirim Invoice
     function renderInvoiceDraftTable() {
       const tbody = document.getElementById("invoiceDraftTableBody");
       const totalEl = document.getElementById("invoiceDraftTotalText");
@@ -1195,11 +1197,6 @@
       a.click();
       URL.revokeObjectURL(url);
     };
-
-    window.refreshAllData = async function () {
-      await Promise.all([loadSuits(), loadBookings()]);
-    };
   </script>
 </body>
 </html>
-```[cite: 11]
