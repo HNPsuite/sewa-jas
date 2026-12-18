@@ -249,19 +249,46 @@
 
       <!-- 3. Inventaris Jas (Sewa & Pembelian) -->
       <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">Inventaris</span>
             <h2 class="text-xl font-bold text-slate-900 mt-0.5">Daftar Jas (Sewa &amp; Pembelian)</h2>
           </div>
-          <button
-            type="button"
-            onclick="loadSuits()"
-            class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg transition"
-          >
-            Refresh Inventaris
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <select
+              id="suitTypeFilterSelect"
+              onchange="handleSuitTypeFilterChange()"
+              class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium"
+            >
+              <option value="ALL">Semua Katalog</option>
+              <option value="RENTAL">Katalog Sewa</option>
+              <option value="PURCHASE">Katalog Pembelian</option>
+            </select>
+            <select
+              id="suitSubcatalogFilterSelect"
+              onchange="renderSuitsTable()"
+              class="bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs sm:text-sm font-medium"
+            >
+              <option value="ALL">Semua Subkatalog</option>
+            </select>
+            <button
+              type="button"
+              onclick="resetSuitFilters()"
+              class="text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-2 rounded-lg transition"
+            >
+              Reset Filter
+            </button>
+            <button
+              type="button"
+              onclick="loadSuits()"
+              class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-lg transition"
+            >
+              Refresh Inventaris
+            </button>
+          </div>
         </div>
+
+        <div id="suitSubcatalogChips" class="flex flex-wrap items-center gap-2"></div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
@@ -322,7 +349,7 @@
             </div>
 
             <div>
-              <label for="suitCategoryInput" class="block text-sm font-medium text-slate-700 mb-1">Kategori / Label</label>
+              <label for="suitCategoryInput" class="block text-sm font-medium text-slate-700 mb-1">Kategori / Subkatalog</label>
               <input
                 type="text"
                 id="suitCategoryInput"
@@ -857,19 +884,119 @@
       await loadSuits();
     };
 
+    function getSuitsByTypeFilter(typeFilter) {
+      if (typeFilter === "RENTAL") {
+        return suitsData.filter((s) => !isPurchaseCategory(s.category));
+      }
+      if (typeFilter === "PURCHASE") {
+        return suitsData.filter((s) => isPurchaseCategory(s.category));
+      }
+      return suitsData;
+    }
+
+    function syncSuitSubcatalogFilterOptions() {
+      const typeFilter = document.getElementById("suitTypeFilterSelect")?.value || "ALL";
+      const subSelect = document.getElementById("suitSubcatalogFilterSelect");
+      if (!subSelect) return;
+
+      const prevValue = subSelect.value || "ALL";
+      const scopedSuits = getSuitsByTypeFilter(typeFilter);
+
+      const counts = new Map();
+      scopedSuits.forEach((s) => {
+        const label = cleanCategoryLabel(s.category);
+        counts.set(label, (counts.get(label) || 0) + 1);
+      });
+
+      const subcats = Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0], "id"));
+      subSelect.innerHTML = `<option value="ALL">Semua Subkatalog (${scopedSuits.length})</option>`;
+      subcats.forEach(([label, cnt]) => {
+        const opt = document.createElement("option");
+        opt.value = label;
+        opt.textContent = `${label} (${cnt})`;
+        subSelect.appendChild(opt);
+      });
+
+      subSelect.value = subcats.some(([label]) => label === prevValue) ? prevValue : "ALL";
+    }
+
+    function renderSuitSubcatalogChips(typeFilter, activeSubcat) {
+      const chipBox = document.getElementById("suitSubcatalogChips");
+      if (!chipBox) return;
+
+      const scopedSuits = getSuitsByTypeFilter(typeFilter);
+      const counts = new Map();
+      scopedSuits.forEach((s) => {
+        const label = cleanCategoryLabel(s.category);
+        counts.set(label, (counts.get(label) || 0) + 1);
+      });
+
+      const subcats = Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0], "id"));
+      const entries = [["ALL", `Semua (${scopedSuits.length})`], ...subcats.map(([label, cnt]) => [label, `${label} (${cnt})`])];
+
+      chipBox.innerHTML = "";
+      entries.forEach(([key, text]) => {
+        const isActive = activeSubcat === key;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = text;
+        if (typeFilter === "PURCHASE") {
+          btn.className = isActive
+            ? "px-3 py-1 rounded-full text-xs font-semibold bg-emerald-700 text-white transition"
+            : "px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 transition";
+        } else {
+          btn.className = isActive
+            ? "px-3 py-1 rounded-full text-xs font-semibold bg-slate-950 text-amber-400 transition"
+            : "px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-amber-50 hover:text-amber-800 transition";
+        }
+        btn.onclick = () => {
+          const subSelect = document.getElementById("suitSubcatalogFilterSelect");
+          if (subSelect) subSelect.value = key;
+          renderSuitsTable();
+        };
+        chipBox.appendChild(btn);
+      });
+    }
+
+    window.handleSuitTypeFilterChange = function () {
+      const subSelect = document.getElementById("suitSubcatalogFilterSelect");
+      if (subSelect) subSelect.value = "ALL";
+      syncSuitSubcatalogFilterOptions();
+      renderSuitsTable();
+    };
+
+    window.resetSuitFilters = function () {
+      const typeSelect = document.getElementById("suitTypeFilterSelect");
+      const subSelect = document.getElementById("suitSubcatalogFilterSelect");
+      if (typeSelect) typeSelect.value = "ALL";
+      syncSuitSubcatalogFilterOptions();
+      if (subSelect) subSelect.value = "ALL";
+      renderSuitsTable();
+    };
+
     function renderSuitsTable() {
       const tbody = document.getElementById("suitsTableBody");
       const statEl = document.getElementById("statTotalSuits");
       if (statEl) statEl.textContent = String(suitsData.length);
 
+      const typeFilter = document.getElementById("suitTypeFilterSelect")?.value || "ALL";
+      syncSuitSubcatalogFilterOptions();
+      const subcatFilter = document.getElementById("suitSubcatalogFilterSelect")?.value || "ALL";
+      renderSuitSubcatalogChips(typeFilter, subcatFilter);
+
       if (!tbody) return;
-      if (suitsData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-slate-500">Belum ada data jas di inventaris.</td></tr>`;
+      const filteredSuits = getSuitsByTypeFilter(typeFilter).filter((suit) => {
+        if (subcatFilter === "ALL") return true;
+        return cleanCategoryLabel(suit.category) === subcatFilter;
+      });
+
+      if (filteredSuits.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-slate-500">Tidak ada data jas sesuai filter katalog/subkatalog.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = "";
-      suitsData.forEach((suit) => {
+      filteredSuits.forEach((suit) => {
         const isBuy = isPurchaseCategory(suit.category);
         const badge = isBuy
           ? `<span class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">BELI</span>`
