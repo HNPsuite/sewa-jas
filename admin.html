@@ -273,11 +273,11 @@
         </div>
       </section>
 
-      <!-- 3. Inventaris Jas (Sewa & Pembelian) -->
+      <!-- 3. Inventaris Jas (Sewa & Pembelian) + Cek Ketersediaan Real-Time -->
       <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">Inventaris</span>
+            <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">Inventaris &amp; Ketersediaan</span>
             <h2 class="text-xl font-bold text-slate-900 mt-0.5">Daftar Jas (Sewa &amp; Pembelian)</h2>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -314,6 +314,47 @@
           </div>
         </div>
 
+        <!-- Bar Cek Ketersediaan Stok Berdasarkan Rentang Tanggal -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-wrap items-end justify-between gap-3">
+          <div class="flex flex-wrap items-end gap-3">
+            <div>
+              <label for="stockCheckStartInput" class="block text-xs font-semibold text-slate-700 mb-1">Cek Tanggal Mulai</label>
+              <input
+                type="date"
+                id="stockCheckStartInput"
+                onchange="renderSuitsTable()"
+                class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm"
+              />
+            </div>
+            <div>
+              <label for="stockCheckEndInput" class="block text-xs font-semibold text-slate-700 mb-1">Cek Tanggal Selesai</label>
+              <input
+                type="date"
+                id="stockCheckEndInput"
+                onchange="renderSuitsTable()"
+                class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm"
+              />
+            </div>
+            <button
+              type="button"
+              onclick="setStockCheckToday()"
+              class="text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-amber-400 px-3 py-2 rounded-lg transition"
+            >
+              Cek Hari Ini
+            </button>
+            <button
+              type="button"
+              onclick="clearStockCheckDates()"
+              class="text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-2 rounded-lg transition"
+            >
+              Semua Tanggal
+            </button>
+          </div>
+          <p id="stockCheckSummaryText" class="text-xs text-slate-600">
+            Menghitung sisa stok berdasarkan pesanan aktif (non-BATAL).
+          </p>
+        </div>
+
         <div id="suitSubcatalogChips" class="flex flex-wrap items-center gap-2"></div>
 
         <div class="overflow-x-auto">
@@ -323,13 +364,14 @@
                 <th class="py-3 pr-3">Foto</th>
                 <th class="py-3 px-3">Nama &amp; Tipe</th>
                 <th class="py-3 px-3">Harga &amp; DP</th>
-                <th class="py-3 px-3">Stok (S–XXXL)</th>
+                <th class="py-3 px-3">Stok Master</th>
+                <th class="py-3 px-3">Sisa Tersedia</th>
                 <th class="py-3 px-3">Status</th>
                 <th class="py-3 pl-3 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody id="suitsTableBody" class="divide-y divide-slate-100">
-              <tr><td colspan="6" class="py-4 text-slate-500">Memuat data jas...</td></tr>
+              <tr><td colspan="7" class="py-4 text-slate-500">Memuat data jas...</td></tr>
             </tbody>
           </table>
         </div>
@@ -523,12 +565,11 @@
     const SUIT_IMAGE_BUCKET = "suit-images";
     const ADMIN_WHATSAPP_NUMBER = "082322010557";
     const FALLBACK_SUIT_IMAGE_URL = "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1000&q=80";
-    // Samakan dengan BRAND_LOGO_URL di index.html
     const BRAND_LOGO_URL = "assets/logo-hp-suite.webp";
     const FALLBACK_LOGO_SVG =
       "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='24' fill='%23ffffff'/%3E%3Cg fill='none' stroke='%23bfa05a' stroke-width='5'%3E%3Cpath d='M30 28v64M50 28v64M30 60h20'/%3E%3Cpath d='M62 28h18c13 0 21 8 21 20s-8 20-21 20H72v24H62V28z'/%3E%3C/g%3E%3C/svg%3E";
-    // Ubah ke false jika start_date & end_date di DB sudah menyimpan tanggal pesanan asli tanpa buffer H-1/H+1
     const INVOICE_HAS_BUFFER = true;
+    const SIZES = ["S", "M", "L", "XL", "XXL", "XXXL"];
 
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -636,6 +677,7 @@
 
     window.refreshAllData = async function () {
       await Promise.all([loadSuits(), loadBookings()]);
+      renderSuitsTable();
     };
 
     const loginScreen = document.getElementById("loginScreen");
@@ -931,6 +973,51 @@
       await loadSuits();
     };
 
+    function datesOverlap(aStart, aEnd, bStart, bEnd) {
+      if (!aStart || !aEnd || !bStart || !bEnd) return true;
+      return aStart <= bEnd && aEnd >= bStart;
+    }
+
+    window.setStockCheckToday = function () {
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById("stockCheckStartInput").value = today;
+      document.getElementById("stockCheckEndInput").value = today;
+      renderSuitsTable();
+    };
+
+    window.clearStockCheckDates = function () {
+      document.getElementById("stockCheckStartInput").value = "";
+      document.getElementById("stockCheckEndInput").value = "";
+      renderSuitsTable();
+    };
+
+    function computeRemainingStockPerSize(suit, checkStart, checkEnd) {
+      const isBuy = isPurchaseCategory(suit.category);
+      const activeBookings = bookingsData.filter((b) => {
+        if (normalizeBookingStatus(b.status) === "BATAL") return false;
+        const sameSuit = String(b.suit_id || "") === String(suit.id);
+        const sameNameFallback = !b.suit_id && String(b.suit_name || "").toLowerCase().includes(String(suit.name || "").toLowerCase());
+        if (!sameSuit && !sameNameFallback) return false;
+        if (isBuy) return true;
+        if (!checkStart && !checkEnd) return true;
+        const s = checkStart || checkEnd;
+        const e = checkEnd || checkStart;
+        return datesOverlap(b.start_date, b.end_date, s, e);
+      });
+
+      const result = {};
+      SIZES.forEach((sz) => {
+        const master = Number(suit[`stock_${sz.toLowerCase()}`] ?? 0);
+        const used = activeBookings.filter((b) => String(b.size || "").toUpperCase() === sz).length;
+        result[sz] = {
+          master,
+          used,
+          remaining: Math.max(0, master - used)
+        };
+      });
+      return result;
+    }
+
     function getSuitsByTypeFilter(typeFilter) {
       if (typeFilter === "RENTAL") {
         return suitsData.filter((s) => !isPurchaseCategory(s.category));
@@ -1018,13 +1105,25 @@
       if (typeSelect) typeSelect.value = "ALL";
       syncSuitSubcatalogFilterOptions();
       if (subSelect) subSelect.value = "ALL";
-      renderSuitsTable();
+      clearStockCheckDates();
     };
 
     function renderSuitsTable() {
       const tbody = document.getElementById("suitsTableBody");
       const statEl = document.getElementById("statTotalSuits");
+      const summaryEl = document.getElementById("stockCheckSummaryText");
       if (statEl) statEl.textContent = String(suitsData.length);
+
+      const checkStart = document.getElementById("stockCheckStartInput")?.value || "";
+      const checkEnd = document.getElementById("stockCheckEndInput")?.value || "";
+
+      if (summaryEl) {
+        if (checkStart || checkEnd) {
+          summaryEl.innerHTML = `Mode cek sewa: <strong>${escapeHtml(checkStart || checkEnd)}</strong> s/d <strong>${escapeHtml(checkEnd || checkStart)}</strong> (mengabaikan status BATAL).`;
+        } else {
+          summaryEl.textContent = "Menghitung sisa stok kumulatif dari seluruh pesanan aktif (non-BATAL). Isi tanggal untuk cek bentrok sewa.";
+        }
+      }
 
       const typeFilter = document.getElementById("suitTypeFilterSelect")?.value || "ALL";
       syncSuitSubcatalogFilterOptions();
@@ -1038,7 +1137,7 @@
       });
 
       if (filteredSuits.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-slate-500">Tidak ada data jas sesuai filter katalog/subkatalog.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-slate-500">Tidak ada data jas sesuai filter katalog/subkatalog.</td></tr>`;
         return;
       }
 
@@ -1053,7 +1152,19 @@
           ? `<span class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Aktif</span>`
           : `<span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-500">Nonaktif</span>`;
 
-        const stockSummary = `S:${suit.stock_s ?? 0} M:${suit.stock_m ?? 0} L:${suit.stock_l ?? 0} XL:${suit.stock_xl ?? 0} XXL:${suit.stock_xxl ?? 0} XXXL:${suit.stock_xxxl ?? 0}`;
+        const stockSummary = SIZES.map((sz) => `${sz}:${suit[`stock_${sz.toLowerCase()}`] ?? 0}`).join(" ");
+        const calc = computeRemainingStockPerSize(suit, checkStart, checkEnd);
+
+        const remainingBadges = SIZES.map((sz) => {
+          const { remaining, used } = calc[sz];
+          const cls = remaining === 0
+            ? "bg-red-100 text-red-700 border-red-200"
+            : used > 0
+              ? "bg-amber-50 text-amber-800 border-amber-200"
+              : "bg-emerald-50 text-emerald-800 border-emerald-200";
+          return `<span class="inline-block text-[11px] font-semibold px-1.5 py-0.5 rounded border ${cls}" title="Terpakai: ${used}">${sz}:${remaining}</span>`;
+        }).join(" ");
+
         const priceSummary = isBuy
           ? `Beli: <strong>${formatRupiah(suit.rental_price)}</strong>`
           : `Sewa: <strong>${formatRupiah(suit.rental_price)}</strong><br><span class="text-xs text-amber-700">DP: ${formatRupiah(suit.dp_amount)}</span>`;
@@ -1068,7 +1179,10 @@
             <div class="mt-0.5 flex items-center gap-1.5">${badge} <span class="text-xs text-slate-500">${escapeHtml(cleanCategoryLabel(suit.category))}</span></div>
           </td>
           <td class="py-3 px-3">${priceSummary}</td>
-          <td class="py-3 px-3 text-xs text-slate-700">${escapeHtml(stockSummary)}</td>
+          <td class="py-3 px-3 text-xs text-slate-700 whitespace-nowrap">${escapeHtml(stockSummary)}</td>
+          <td class="py-3 px-3">
+            <div class="flex flex-wrap gap-1 max-w-56">${remainingBadges}</div>
+          </td>
           <td class="py-3 px-3">${activeBadge}</td>
           <td class="py-3 pl-3 text-right whitespace-nowrap space-x-2">
             <button type="button" onclick="editSuit('${escapeHtml(suit.id)}')" class="text-xs font-semibold text-blue-700 hover:underline">Edit</button>
@@ -1089,7 +1203,7 @@
 
         if (error) {
           if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-red-600">Gagal memuat inventaris: ${escapeHtml(error.message)}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-red-600">Gagal memuat inventaris: ${escapeHtml(error.message)}</td></tr>`;
           }
           return;
         }
@@ -1098,7 +1212,7 @@
         renderSuitsTable();
       } catch (err) {
         if (tbody) {
-          tbody.innerHTML = `<tr><td colspan="6" class="py-4 text-red-600">Error memuat inventaris: ${escapeHtml(err.message)}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-red-600">Error memuat inventaris: ${escapeHtml(err.message)}</td></tr>`;
         }
       }
     }
@@ -1261,6 +1375,7 @@
         return;
       }
       await loadBookings();
+      renderSuitsTable();
     };
 
     function renderBookingsTable() {
