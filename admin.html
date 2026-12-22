@@ -115,7 +115,7 @@
     </header>
 
     <main class="max-w-7xl mx-auto px-4 py-6 space-y-8">
-      <!-- 1. Tabel Daftar Pesanan di Paling Atas (dengan Scroll Mandiri) -->
+      <!-- 1. Tabel Daftar Pesanan di Paling Atas (dengan Filter Tanggal & Scroll Mandiri) -->
       <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -138,6 +138,59 @@
               Refresh Data
             </button>
           </div>
+        </div>
+
+        <!-- Filter Tanggal Pesanan -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-wrap items-end justify-between gap-3">
+          <div class="flex flex-wrap items-end gap-3">
+            <div>
+              <label for="bookingDateStartInput" class="block text-xs font-semibold text-slate-700 mb-1">Dari Tanggal</label>
+              <input
+                type="date"
+                id="bookingDateStartInput"
+                onchange="renderBookingsTable()"
+                class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm"
+              />
+            </div>
+            <div>
+              <label for="bookingDateEndInput" class="block text-xs font-semibold text-slate-700 mb-1">Sampai Tanggal</label>
+              <input
+                type="date"
+                id="bookingDateEndInput"
+                onchange="renderBookingsTable()"
+                class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm"
+              />
+            </div>
+            <button
+              type="button"
+              onclick="setBookingDatePreset(0)"
+              class="text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-amber-400 px-3 py-2 rounded-lg transition"
+            >
+              Hari Ini
+            </button>
+            <button
+              type="button"
+              onclick="setBookingDatePreset(1)"
+              class="text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white px-3 py-2 rounded-lg transition"
+            >
+              Besok
+            </button>
+            <button
+              type="button"
+              onclick="setBookingRangePreset(7)"
+              class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-lg transition"
+            >
+              7 Hari
+            </button>
+            <button
+              type="button"
+              onclick="clearBookingDateFilter()"
+              class="text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-2 rounded-lg transition"
+            >
+              Semua Tanggal
+            </button>
+          </div>
+          <p id="bookingDateSummaryText" class="text-xs text-slate-600">Menampilkan semua tanggal pesanan.</p>
         </div>
 
         <div class="max-h-96 overflow-y-auto overflow-x-auto border border-slate-100 rounded-xl">
@@ -335,6 +388,13 @@
                 class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm"
               />
             </div>
+            <button
+              type="button"
+              onclick="syncStockCheckWithBookingDates()"
+              class="text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 py-2 rounded-lg transition"
+            >
+              Samakan dgn Pesanan
+            </button>
             <button
               type="button"
               onclick="setStockCheckToday()"
@@ -598,6 +658,15 @@
       if (!y || !m || !d) return isoDate;
       const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
       return dt.toISOString().slice(0, 10);
+    }
+
+    function getLocalIsoOffset(deltaDays = 0) {
+      const now = new Date();
+      const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + deltaDays);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, "0");
+      const d = String(dt.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
     }
 
     function formatInvoicePeriod(startDate, endDate, hasBuffer = INVOICE_HAS_BUFFER) {
@@ -978,8 +1047,37 @@
       return aStart <= bEnd && aEnd >= bStart;
     }
 
+    window.setBookingDatePreset = function (deltaDays) {
+      const iso = getLocalIsoOffset(deltaDays);
+      document.getElementById("bookingDateStartInput").value = iso;
+      document.getElementById("bookingDateEndInput").value = iso;
+      renderBookingsTable();
+    };
+
+    window.setBookingRangePreset = function (days) {
+      const startIso = getLocalIsoOffset(0);
+      const endIso = getLocalIsoOffset(days - 1);
+      document.getElementById("bookingDateStartInput").value = startIso;
+      document.getElementById("bookingDateEndInput").value = endIso;
+      renderBookingsTable();
+    };
+
+    window.clearBookingDateFilter = function () {
+      document.getElementById("bookingDateStartInput").value = "";
+      document.getElementById("bookingDateEndInput").value = "";
+      renderBookingsTable();
+    };
+
+    window.syncStockCheckWithBookingDates = function () {
+      const bStart = document.getElementById("bookingDateStartInput")?.value || "";
+      const bEnd = document.getElementById("bookingDateEndInput")?.value || "";
+      document.getElementById("stockCheckStartInput").value = bStart;
+      document.getElementById("stockCheckEndInput").value = bEnd;
+      renderSuitsTable();
+    };
+
     window.setStockCheckToday = function () {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = getLocalIsoOffset(0);
       document.getElementById("stockCheckStartInput").value = today;
       document.getElementById("stockCheckEndInput").value = today;
       renderSuitsTable();
@@ -1381,17 +1479,34 @@
     function renderBookingsTable() {
       const tbody = document.getElementById("bookingsTableBody");
       const filterVal = document.getElementById("statusFilterSelect").value;
+      const dateStart = document.getElementById("bookingDateStartInput")?.value || "";
+      const dateEnd = document.getElementById("bookingDateEndInput")?.value || "";
+      const dateSummaryEl = document.getElementById("bookingDateSummaryText");
 
       updateMoneySummary();
       renderInvoiceDraftTable();
 
       if (!tbody) return;
-      const filtered = filterVal === "ALL"
-        ? bookingsData
-        : bookingsData.filter((b) => normalizeBookingStatus(b.status) === filterVal);
+      const filtered = bookingsData.filter((b) => {
+        if (filterVal !== "ALL" && normalizeBookingStatus(b.status) !== filterVal) return false;
+        if (dateStart || dateEnd) {
+          const s = dateStart || dateEnd;
+          const e = dateEnd || dateStart;
+          return datesOverlap(b.start_date, b.end_date, s, e);
+        }
+        return true;
+      });
+
+      if (dateSummaryEl) {
+        if (dateStart || dateEnd) {
+          dateSummaryEl.innerHTML = `Menampilkan <strong>${filtered.length}</strong> pesanan pada tanggal <strong>${escapeHtml(dateStart || dateEnd)}</strong> s/d <strong>${escapeHtml(dateEnd || dateStart)}</strong>.`;
+        } else {
+          dateSummaryEl.textContent = `Menampilkan semua tanggal (${filtered.length} pesanan).`;
+        }
+      }
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-slate-500">Tidak ada pesanan untuk filter ini.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3 text-slate-500">Tidak ada pesanan untuk filter tanggal/status ini.</td></tr>`;
         return;
       }
 
