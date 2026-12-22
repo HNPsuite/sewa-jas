@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin HPJAS — Katalog, Pesanan &amp; Keuangan</title>
+  <title>Admin H&amp;Psuite — Katalog, Pesanan &amp; Keuangan</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -15,7 +15,7 @@
   <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-slate-950">
     <form id="loginForm" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 max-w-sm w-full shadow-2xl space-y-5">
       <div>
-        <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">HPJAS Backoffice</span>
+        <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">H&amp;Psuite Backoffice</span>
         <h1 class="text-2xl font-bold text-slate-900 mt-1">Masuk Admin</h1>
         <p class="text-xs text-slate-500 mt-1">Masuk menggunakan ID dan password admin yang terdaftar di Supabase.</p>
       </div>
@@ -63,7 +63,7 @@
     <header class="bg-slate-950 text-white border-b border-amber-500/30 sticky top-0 z-20">
       <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span class="text-xs uppercase tracking-widest text-amber-400 font-semibold">HPJAS Backoffice</span>
+          <span class="text-xs uppercase tracking-widest text-amber-400 font-semibold">H&amp;Psuite Backoffice</span>
           <h1 class="text-lg sm:text-xl font-bold">Dashboard Admin &amp; Katalog</h1>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
@@ -343,7 +343,7 @@
             <div>
               <label for="suitTypeInput" class="block text-sm font-medium text-slate-700 mb-1">Jenis Layanan</label>
               <select id="suitTypeInput" onchange="togglePriceHints()" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm">
-                <option value="RENTAL">Sewa (Per 2 Hari)</option>
+                <option value="RENTAL">Sewa</option>
                 <option value="PURCHASE">Pembelian (Beli Putus)</option>
               </select>
             </div>
@@ -362,7 +362,7 @@
 
           <div class="grid sm:grid-cols-3 gap-4">
             <div>
-              <label id="priceLabelEl" for="suitPriceInput" class="block text-sm font-medium text-slate-700 mb-1">Harga Sewa / 2 Hari (Rp)</label>
+              <label id="priceLabelEl" for="suitPriceInput" class="block text-sm font-medium text-slate-700 mb-1">Harga Sewa (Rp)</label>
               <input
                 type="number"
                 id="suitPriceInput"
@@ -374,7 +374,7 @@
             </div>
 
             <div id="dpInputWrapper">
-              <label for="suitDpInput" class="block text-sm font-medium text-slate-700 mb-1">DP / 2 Hari (Rp)</label>
+              <label for="suitDpInput" class="block text-sm font-medium text-slate-700 mb-1">DP (Rp)</label>
               <input
                 type="number"
                 id="suitDpInput"
@@ -593,7 +593,6 @@
       await Promise.all([loadSuits(), loadBookings()]);
     };
 
-    // Login Admin melalui Supabase RPC (verify_admin_login)
     const loginScreen = document.getElementById("loginScreen");
     const adminDashboard = document.getElementById("adminDashboard");
     const loginForm = document.getElementById("loginForm");
@@ -601,14 +600,14 @@
     const loginSubmitBtn = document.getElementById("loginSubmitBtn");
 
     function showDashboard() {
-      sessionStorage.setItem("hpjas_admin_authed", "1");
+      sessionStorage.setItem("hpsuite_admin_authed", "1");
       loginScreen.classList.add("hidden");
       adminDashboard.classList.remove("hidden");
       refreshAllData();
     }
 
     window.logoutAdmin = function () {
-      sessionStorage.removeItem("hpjas_admin_authed");
+      sessionStorage.removeItem("hpsuite_admin_authed");
       adminDashboard.classList.add("hidden");
       loginScreen.classList.remove("hidden");
       document.getElementById("adminIdInput").value = "";
@@ -646,11 +645,10 @@
       }
     });
 
-    if (sessionStorage.getItem("hpjas_admin_authed") === "1") {
+    if (sessionStorage.getItem("hpsuite_admin_authed") === "1") {
       showDashboard();
     }
 
-    // Toggle Sewa vs Pembelian di Form
     window.togglePriceHints = function () {
       const type = document.getElementById("suitTypeInput").value;
       const priceLabel = document.getElementById("priceLabelEl");
@@ -659,12 +657,11 @@
         priceLabel.textContent = "Harga Pembelian / Unit (Rp)";
         dpWrapper.classList.add("hidden");
       } else {
-        priceLabel.textContent = "Harga Sewa / 2 Hari (Rp)";
+        priceLabel.textContent = "Harga Sewa (Rp)";
         dpWrapper.classList.remove("hidden");
       }
     };
 
-    // Preview & Upload Gambar ke Supabase Storage
     function setImagePreview(src) {
       const previewEl = document.getElementById("suitImagePreview");
       const emptyHint = document.getElementById("suitImageEmptyHint");
@@ -853,7 +850,11 @@
           const { error } = await supabaseClient.from("suits").update(payload).eq("id", editingId);
           dbError = error;
         } else {
-          const { error } = await supabaseClient.from("suits").insert([payload]);
+          const insertPayload = {
+            ...payload,
+            ...(typeof crypto !== "undefined" && crypto.randomUUID ? { id: crypto.randomUUID() } : {})
+          };
+          const { error } = await supabaseClient.from("suits").insert([insertPayload]);
           dbError = error;
         }
 
@@ -1009,7 +1010,7 @@
         const stockSummary = `S:${suit.stock_s ?? 0} M:${suit.stock_m ?? 0} L:${suit.stock_l ?? 0} XL:${suit.stock_xl ?? 0} XXL:${suit.stock_xxl ?? 0} XXXL:${suit.stock_xxxl ?? 0}`;
         const priceSummary = isBuy
           ? `Beli: <strong>${formatRupiah(suit.rental_price)}</strong>`
-          : `Sewa: <strong>${formatRupiah(suit.rental_price)}</strong> / 2h<br><span class="text-xs text-amber-700">DP: ${formatRupiah(suit.dp_amount)}</span>`;
+          : `Sewa: <strong>${formatRupiah(suit.rental_price)}</strong><br><span class="text-xs text-amber-700">DP: ${formatRupiah(suit.dp_amount)}</span>`;
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
@@ -1151,7 +1152,7 @@
       const totalAmt = invoiceDraftItems.reduce((sum, item) => sum + Number(item.dp_amount || 0), 0);
 
       const lines = [
-        "*INVOICE PESANAN HPJAS*",
+        "*INVOICE PESANAN H&Psuite*",
         "--------------------------------",
         `Pelanggan: *${first.customer_name || "-"}*`,
         `No. WA/HP: ${first.customer_phone || "-"}`,
@@ -1170,7 +1171,7 @@
       lines.push(
         "--------------------------------",
         `Total Tagihan / Tercatat: *${formatRupiah(totalAmt)}*`,
-        `Admin HPJAS: +${normalizeWhatsAppPhone(ADMIN_WHATSAPP_NUMBER)}`
+        `Admin H&Psuite: +${normalizeWhatsAppPhone(ADMIN_WHATSAPP_NUMBER)}`
       );
 
       return lines.join("\n");
@@ -1320,7 +1321,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `hpjas-pesanan-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `hpsuite-pesanan-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     };
