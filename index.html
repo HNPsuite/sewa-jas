@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HPJAS — Sewa &amp; Pembelian Jas</title>
+  <title>H&amp;Psuite — Sewa &amp; Pembelian Jas</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -19,7 +19,7 @@
     <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
       <div>
         <span class="text-[11px] uppercase tracking-[0.22em] text-amber-400 font-medium">Suit &amp; Tuxedo Store</span>
-        <h1 class="font-serif-elegan text-2xl md:text-3xl font-semibold tracking-wide leading-none mt-0.5">HPJAS</h1>
+        <h1 class="font-serif-elegan text-2xl md:text-3xl font-semibold tracking-wide leading-none mt-0.5">H&amp;Psuite</h1>
       </div>
       <nav class="flex flex-wrap items-center gap-4 md:gap-6 text-sm text-slate-300">
         <a href="#katalog-sewa" class="hover:text-amber-400 transition">Katalog Sewa</a>
@@ -68,8 +68,8 @@
     <div class="mb-6 flex flex-wrap items-end justify-between gap-2">
       <div>
         <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">Layanan Penyewaan</span>
-        <h2 class="text-2xl md:text-3xl font-bold text-slate-900 mt-1">Katalog Sewa Jas HPJAS</h2>
-        <p class="text-slate-600 text-sm mt-1">Harga sewa tertera per 2 hari dengan minimal sewa 2 hari. Klik gambar untuk memperbesar.</p>
+        <h2 class="text-2xl md:text-3xl font-bold text-slate-900 mt-1">Katalog Sewa Jas H&amp;Psuite</h2>
+        <p class="text-slate-600 text-sm mt-1">Koleksi sewa pilihan untuk acara spesial. Klik gambar untuk memperbesar.</p>
       </div>
     </div>
 
@@ -86,7 +86,7 @@
     <div class="mb-6 flex flex-wrap items-end justify-between gap-2">
       <div>
         <span class="text-xs uppercase tracking-widest text-emerald-700 font-semibold">Layanan Pembelian</span>
-        <h2 class="text-2xl md:text-3xl font-bold text-slate-900 mt-1">Katalog Pembelian Jas HPJAS</h2>
+        <h2 class="text-2xl md:text-3xl font-bold text-slate-900 mt-1">Katalog Pembelian Jas H&amp;Psuite</h2>
         <p class="text-slate-600 text-sm mt-1">Koleksi khusus untuk pembelian langsung. Klik gambar untuk memperbesar atau "Beli Jas Ini".</p>
       </div>
     </div>
@@ -118,7 +118,7 @@
             onclick="switchTransactionMode('RENTAL')"
             class="flex-1 py-2.5 px-4 rounded-lg text-sm font-bold bg-slate-950 text-amber-400 transition"
           >
-            Mode Sewa (Min. 2 Hari)
+            Mode Sewa
           </button>
           <button
             type="button"
@@ -154,15 +154,15 @@
           <div id="rentalFieldsBox" class="space-y-4">
             <div class="grid sm:grid-cols-3 gap-3 bg-white border border-slate-200 rounded-xl p-3.5 text-sm">
               <div>
-                <span class="block text-xs text-slate-500">Harga Sewa / 2 Hari</span>
-                <span id="selectedRentalPrice" class="font-bold text-slate-900">Rp0 / 2 hari</span>
+                <span class="block text-xs text-slate-500">Harga Sewa</span>
+                <span id="selectedRentalPrice" class="font-bold text-slate-900">Rp0</span>
               </div>
               <div>
-                <span class="block text-xs text-slate-500">DP / 2 Hari</span>
-                <span id="selectedDpPrice" class="font-bold text-amber-700">Rp0 / 2 hari</span>
+                <span class="block text-xs text-slate-500">DP</span>
+                <span id="selectedDpPrice" class="font-bold text-amber-700">Rp0</span>
               </div>
               <div>
-                <span class="block text-xs text-slate-500">Estimasi Item (Min. 2 Hari)</span>
+                <span class="block text-xs text-slate-500">Estimasi Item</span>
                 <span id="selectedItemEstimate" class="font-bold text-slate-900">-</span>
               </div>
             </div>
@@ -173,7 +173,7 @@
                 <input type="date" id="startDate" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2.5 text-sm" />
               </div>
               <div>
-                <label for="endDate" class="block text-sm font-medium text-slate-700 mb-1">Tanggal Selesai Sewa (Min. 2 Hari)</label>
+                <label for="endDate" class="block text-sm font-medium text-slate-700 mb-1">Tanggal Selesai Sewa</label>
                 <input type="date" id="endDate" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2.5 text-sm" />
               </div>
             </div>
@@ -211,7 +211,7 @@
 
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-lg bg-white border border-slate-200">
             <p id="availabilityStatus" class="text-sm font-medium text-slate-600">
-              Silakan pilih tanggal mulai dan tanggal selesai (minimal sewa 2 hari).
+              Silakan pilih tanggal mulai dan tanggal selesai sewa.
             </p>
             <button
               type="button"
@@ -279,9 +279,9 @@
     <div class="max-w-6xl mx-auto space-y-8">
       <div>
         <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">Kunjungi Toko &amp; Hubungi Kami</span>
-        <h2 class="text-2xl md:text-3xl font-bold text-slate-900 mt-1">Lokasi Map &amp; Kontak HPJAS</h2>
+        <h2 class="text-2xl md:text-3xl font-bold text-slate-900 mt-1">Lokasi Map &amp; Kontak H&amp;Psuite</h2>
         <p class="text-slate-600 text-sm mt-1">
-          Cek lokasi toko pada peta, hubungi admin via WhatsApp, atau kunjungi profil Instagram resmi HPJAS.
+          Cek lokasi toko pada peta, hubungi admin via WhatsApp, atau kunjungi profil Instagram resmi H&amp;Psuite.
         </p>
       </div>
 
@@ -289,7 +289,7 @@
         <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
           <iframe
             id="storeMapIframe"
-            title="Lokasi Map HPJAS"
+            title="Lokasi Map H&amp;Psuite"
             src="https://www.google.com/maps?q=Pedurungan,Semarang&output=embed"
             class="w-full h-72 sm:h-80 border-0"
             loading="lazy"
@@ -301,7 +301,7 @@
           <div class="space-y-4 text-sm">
             <div>
               <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Alamat Toko</span>
-              <p class="font-semibold text-slate-900 mt-0.5">HPJAS Store</p>
+              <p class="font-semibold text-slate-900 mt-0.5">H&amp;Psuite Store</p>
               <p class="text-slate-600">Pedurungan, Kota Semarang, Jawa Tengah</p>
             </div>
 
@@ -324,7 +324,7 @@
                 rel="noopener noreferrer"
                 class="w-full inline-flex items-center justify-between bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-3 rounded-xl transition"
               >
-                <span>WhatsApp Admin HPJAS (0823-2201-0557)</span>
+                <span>WhatsApp Admin H&amp;Psuite (0823-2201-0557)</span>
                 <span>&rarr;</span>
               </a>
               <a
@@ -390,20 +390,19 @@
     <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5">
       <div class="border-b border-slate-100 pb-3">
         <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">Konfirmasi Penyewaan</span>
-        <h3 class="text-xl font-bold text-slate-900 mt-0.5">Syarat &amp; Ketentuan Sewa HPJAS</h3>
+        <h3 class="text-xl font-bold text-slate-900 mt-0.5">Syarat &amp; Ketentuan Sewa H&amp;Psuite</h3>
       </div>
 
       <div class="max-h-64 overflow-y-auto space-y-2.5 text-xs sm:text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-4 leading-relaxed">
-        <p>1. <strong>Minimal Sewa &amp; Perhitungan Tarif:</strong> Minimal penyewaan adalah <strong>2 hari</strong>. Tarif sewa dan DP dihitung per blok kelipatan 2 hari sesuai periode yang dipilih.</p>
-        <p>2. <strong>Pembayaran DP &amp; Pelunasan:</strong> Slot jadwal baru terkunci resmi setelah pembayaran DP/tagihan dilakukan dan bukti transfer dikirimkan ke admin HPJAS.</p>
-        <p>3. <strong>Pengambilan &amp; Pengembalian:</strong> Jas wajib dikembalikan tepat waktu sesuai tanggal selesai sewa. Keterlambatan pengembalian dapat dikenakan biaya sewa tambahan.</p>
-        <p>4. <strong>Perawatan &amp; Tanggung Jawab Barang:</strong> Penyewa menjaga kondisi jas agar tidak rusak, terkena noda membandel, atau hilang. Kerusakan/kehilangan menjadi tanggung jawab penyewa sesuai ketentuan toko.</p>
-        <p>5. <strong>Pembatalan &amp; Perubahan Jadwal:</strong> Perubahan tanggal atau pembatalan mengikuti kebijakan yang berlaku di HPJAS setelah konfirmasi ke admin.</p>
+        <p>1. <strong>Pembayaran DP &amp; Pelunasan:</strong> Slot jadwal baru terkunci resmi setelah pembayaran DP/tagihan dilakukan dan bukti transfer dikirimkan ke admin H&amp;Psuite.</p>
+        <p>2. <strong>Pengambilan &amp; Pengembalian:</strong> Jas wajib dikembalikan tepat waktu sesuai tanggal selesai sewa. Keterlambatan pengembalian dapat dikenakan biaya sewa tambahan.</p>
+        <p>3. <strong>Perawatan &amp; Tanggung Jawab Barang:</strong> Penyewa menjaga kondisi jas agar tidak rusak, terkena noda membandel, atau hilang. Kerusakan/kehilangan menjadi tanggung jawab penyewa sesuai ketentuan toko.</p>
+        <p>4. <strong>Pembatalan &amp; Perubahan Jadwal:</strong> Perubahan tanggal atau pembatalan mengikuti kebijakan yang berlaku di H&amp;Psuite setelah konfirmasi ke admin.</p>
       </div>
 
       <label class="flex items-start gap-2.5 text-xs sm:text-sm text-slate-800 cursor-pointer select-none">
         <input type="checkbox" id="agreeRentalTermsCheckbox" class="mt-1 rounded border-slate-300 text-slate-950 focus:ring-amber-400" />
-        <span>Saya telah membaca dan <strong>menyetujui seluruh Syarat &amp; Ketentuan Sewa</strong> di HPJAS.</span>
+        <span>Saya telah membaca dan <strong>menyetujui seluruh Syarat &amp; Ketentuan Sewa</strong> di H&amp;Psuite.</span>
       </label>
 
       <p id="termsErrorMsg" class="text-xs text-red-600 hidden">Silakan centang persetujuan Syarat &amp; Ketentuan terlebih dahulu.</p>
@@ -429,7 +428,7 @@
   </div>
 
   <footer class="bg-slate-950 text-slate-400 text-xs py-6 px-4 text-center">
-    <p>&copy; <span id="yearNow"></span> HPJAS. Semua hak dilindungi.</p>
+    <p>&copy; <span id="yearNow"></span> H&amp;Psuite. Semua hak dilindungi.</p>
   </footer>
 
   <script>
@@ -457,7 +456,6 @@
 
     document.getElementById("yearNow").textContent = new Date().getFullYear();
 
-    // Lightbox Perbesar Gambar
     window.openImageLightbox = function (imgUrl, title) {
       const modal = document.getElementById("imageLightboxModal");
       const imgEl = document.getElementById("lightboxImageEl");
@@ -537,7 +535,7 @@
 
     function initContactAndMapLinks() {
       const normalizedAdminWa = normalizeWhatsAppPhone(ADMIN_WHATSAPP_NUMBER);
-      const defaultWaGreeting = encodeURIComponent("Halo Admin HPJAS, saya ingin bertanya mengenai sewa / pembelian jas.");
+      const defaultWaGreeting = encodeURIComponent("Halo Admin H&Psuite, saya ingin bertanya mengenai sewa / pembelian jas.");
       const adminWaHref = normalizedAdminWa
         ? `https://wa.me/${normalizedAdminWa}?text=${defaultWaGreeting}`
         : `https://wa.me/?text=${defaultWaGreeting}`;
@@ -658,7 +656,7 @@
 
     function buildInvoiceMessage({ orderCode, customerName, customerPhone, items, totalPrice, totalInitialPay }) {
       const lines = [
-        "*INVOICE PESANAN HPJAS*",
+        "*INVOICE PESANAN H&Psuite*",
         "--------------------------------",
         `Kode Pesanan: *${orderCode}*`,
         `Nama Pelanggan: ${customerName}`,
@@ -690,7 +688,7 @@
       );
 
       if (ADMIN_WHATSAPP_NUMBER) {
-        lines.push(`Konfirmasi Admin HPJAS: +${normalizeWhatsAppPhone(ADMIN_WHATSAPP_NUMBER)}`);
+        lines.push(`Konfirmasi Admin H&Psuite: +${normalizeWhatsAppPhone(ADMIN_WHATSAPP_NUMBER)}`);
       }
 
       return lines.join("\n");
@@ -760,7 +758,7 @@
         if (currentMode === "PURCHASE") {
           opt.textContent = `${suit.name} — Beli ${formatRupiah(suit.rentalPrice)}`;
         } else {
-          opt.textContent = `${suit.name} — ${formatRupiah(suit.rentalPrice)} / 2 hari (DP ${formatRupiah(suit.dpAmount)})`;
+          opt.textContent = `${suit.name} — ${formatRupiah(suit.rentalPrice)} (DP ${formatRupiah(suit.dpAmount)})`;
         }
         suitSelect.appendChild(opt);
       });
@@ -793,8 +791,8 @@
     function updateSelectedSuitPricePreview() {
       const suit = getSelectedSuit();
       if (!suit) {
-        selectedRentalPriceEl.textContent = "Rp0 / 2 hari";
-        selectedDpPriceEl.textContent = "Rp0 / 2 hari";
+        selectedRentalPriceEl.textContent = "Rp0";
+        selectedDpPriceEl.textContent = "Rp0";
         selectedItemEstimateEl.textContent = "-";
         selectedBuyUnitPriceEl.textContent = "Rp0";
         selectedBuyQtyLabelEl.textContent = "0 unit";
@@ -809,14 +807,14 @@
         selectedBuyQtyLabelEl.textContent = `${qty} unit`;
         selectedBuySubtotalEl.textContent = formatRupiah(unitPrice * qty);
       } else {
-        selectedRentalPriceEl.textContent = `${formatRupiah(suit.rentalPrice)} / 2 hari`;
-        selectedDpPriceEl.textContent = `${formatRupiah(suit.dpAmount)} / 2 hari`;
+        selectedRentalPriceEl.textContent = formatRupiah(suit.rentalPrice);
+        selectedDpPriceEl.textContent = formatRupiah(suit.dpAmount);
 
         const pricing = calculateItemPricing(suit, startDateInput.value, endDateInput.value);
         if (pricing.days === 0) {
-          selectedItemEstimateEl.textContent = `Min. ${MIN_RENTAL_DAYS} hari`;
+          selectedItemEstimateEl.textContent = "-";
         } else if (pricing.days < MIN_RENTAL_DAYS) {
-          selectedItemEstimateEl.textContent = `${pricing.days} hari (kurang dari min. ${MIN_RENTAL_DAYS} hari)`;
+          selectedItemEstimateEl.textContent = `${pricing.days} hari`;
         } else {
           selectedItemEstimateEl.textContent = `${pricing.days} hari (${formatRupiah(pricing.rentalPrice)} | DP ${formatRupiah(pricing.dpAmount)})`;
         }
@@ -871,9 +869,9 @@
               </div>
               <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                 <div>
-                  <p class="text-xs text-slate-500">Harga Sewa (Min. 2 Hari)</p>
-                  <p class="text-sm font-bold text-slate-900">${formatRupiah(suit.rentalPrice)} <span class="text-xs font-normal text-slate-500">/ 2 hari</span></p>
-                  <p class="text-xs text-amber-700 font-semibold">DP ${formatRupiah(suit.dpAmount)} / 2 hari</p>
+                  <p class="text-xs text-slate-500">Harga Sewa</p>
+                  <p class="text-sm font-bold text-slate-900">${formatRupiah(suit.rentalPrice)}</p>
+                  <p class="text-xs text-amber-700 font-semibold">DP ${formatRupiah(suit.dpAmount)}</p>
                 </div>
                 <button
                   type="button"
@@ -1057,7 +1055,7 @@
       const endDate = endDateInput.value;
 
       if (!startDate || !endDate) {
-        statusText.textContent = "Silakan pilih tanggal mulai dan tanggal selesai (minimal sewa 2 hari).";
+        statusText.textContent = "Silakan pilih tanggal mulai dan tanggal selesai sewa.";
         statusText.className = "text-sm font-medium text-slate-600";
         return false;
       }
@@ -1070,7 +1068,7 @@
 
       const days = calculateRentalDays(startDate, endDate);
       if (days < MIN_RENTAL_DAYS) {
-        statusText.textContent = `Minimal sewa ${MIN_RENTAL_DAYS} hari.`;
+        statusText.textContent = "Rentang tanggal sewa belum sesuai.";
         statusText.className = "text-sm font-medium text-red-600";
         return false;
       }
@@ -1290,7 +1288,7 @@
           if (calculateRentalDays(item.start_date, item.end_date) < MIN_RENTAL_DAYS) {
             bookingResult.innerHTML = `
               <div class="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
-                Minimal sewa adalah ${MIN_RENTAL_DAYS} hari untuk setiap item sewa.
+                Rentang tanggal sewa belum sesuai untuk item sewa.
               </div>
             `;
             submitBtn.disabled = false;
@@ -1318,7 +1316,7 @@
 
       const customerName = document.getElementById("customerName").value.trim();
       const customerPhone = document.getElementById("customerPhone").value.trim();
-      const orderCode = "HPJAS-" + Math.random().toString(36).substring(2, 8).toUpperCase();
+      const orderCode = "HPS-" + Math.random().toString(36).substring(2, 8).toUpperCase();
 
       const payloads = [];
       let itemCounter = 0;
@@ -1391,7 +1389,7 @@
 
       bookingResult.innerHTML = `
         <div class="p-5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 space-y-3 text-sm">
-          <p class="font-bold text-base text-emerald-800">Pesanan Berhasil Tercatat di HPJAS!</p>
+          <p class="font-bold text-base text-emerald-800">Pesanan Berhasil Tercatat di H&amp;Psuite!</p>
           <p><strong>Kode Pesanan Utama:</strong> ${orderCode}</p>
           <p><strong>Pelanggan:</strong> ${customerName} (${customerPhone})</p>
           <ul class="space-y-1 pt-1">${itemsHtml}</ul>
