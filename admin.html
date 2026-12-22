@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin H&amp;Psuite — Katalog, Pesanan &amp; Keuangan</title>
+  <link
+    id="brandFavicon"
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23020617'/%3E%3Ctext x='32' y='43' text-anchor='middle' fill='%23d4af37' font-family='Georgia,serif' font-size='30' font-weight='700'%3EHP%3C/text%3E%3C/svg%3E"
+  />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -14,11 +20,21 @@
   <!-- Gerbang Login Admin (ID & Password diverifikasi lewat RPC Supabase) -->
   <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-slate-950">
     <form id="loginForm" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 max-w-sm w-full shadow-2xl space-y-5">
-      <div>
-        <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">H&amp;Psuite Backoffice</span>
-        <h1 class="text-2xl font-bold text-slate-900 mt-1">Masuk Admin</h1>
-        <p class="text-xs text-slate-500 mt-1">Masuk menggunakan ID dan password admin yang terdaftar di Supabase.</p>
+      <div class="flex items-center gap-3.5">
+        <div class="h-14 w-14 rounded-xl bg-slate-950 border border-amber-400/50 p-1.5 flex items-center justify-center overflow-hidden shrink-0">
+          <img
+            id="loginLogoImg"
+            src="assets/logo-hp-suite.png"
+            alt="Logo H&amp;P Suite"
+            class="h-full w-full object-contain"
+          />
+        </div>
+        <div>
+          <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">H&amp;P Suite Backoffice</span>
+          <h1 class="text-2xl font-bold text-slate-900 mt-0.5">Masuk Admin</h1>
+        </div>
       </div>
+      <p class="text-xs text-slate-500">Masuk menggunakan ID dan password admin yang terdaftar di Supabase.</p>
 
       <div class="space-y-3.5">
         <div>
@@ -61,10 +77,20 @@
   <!-- Dashboard Utama Admin -->
   <div id="adminDashboard" class="hidden">
     <header class="bg-slate-950 text-white border-b border-amber-500/30 sticky top-0 z-20">
-      <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <span class="text-xs uppercase tracking-widest text-amber-400 font-semibold">H&amp;Psuite Backoffice</span>
-          <h1 class="text-lg sm:text-xl font-bold">Dashboard Admin &amp; Katalog</h1>
+      <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="h-11 w-11 rounded-xl bg-white/95 border border-amber-400/50 p-1 flex items-center justify-center overflow-hidden shrink-0">
+            <img
+              id="headerLogoImg"
+              src="assets/logo-hp-suite.png"
+              alt="Logo H&amp;P Suite"
+              class="h-full w-full object-contain"
+            />
+          </div>
+          <div>
+            <span class="text-xs uppercase tracking-widest text-amber-400 font-semibold">H&amp;P Suite Backoffice</span>
+            <h1 class="text-lg sm:text-xl font-bold leading-tight">Dashboard Admin &amp; Katalog</h1>
+          </div>
         </div>
         <div class="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
           <a href="index.html" target="_blank" rel="noopener noreferrer" class="bg-white/10 hover:bg-white/20 text-white px-3.5 py-2 rounded-lg font-medium transition">
@@ -497,6 +523,10 @@
     const SUIT_IMAGE_BUCKET = "suit-images";
     const ADMIN_WHATSAPP_NUMBER = "082322010557";
     const FALLBACK_SUIT_IMAGE_URL = "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=1000&q=80";
+    // Samakan dengan BRAND_LOGO_URL di index.html
+    const BRAND_LOGO_URL = "assets/logo-hp-suite.png";
+    const FALLBACK_LOGO_SVG =
+      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='24' fill='%23ffffff'/%3E%3Cg fill='none' stroke='%23bfa05a' stroke-width='5'%3E%3Cpath d='M30 28v64M50 28v64M30 60h20'/%3E%3Cpath d='M62 28h18c13 0 21 8 21 20s-8 20-21 20H72v24H62V28z'/%3E%3C/g%3E%3C/svg%3E";
     // Ubah ke false jika start_date & end_date di DB sudah menyimpan tanggal pesanan asli tanpa buffer H-1/H+1
     const INVOICE_HAS_BUFFER = true;
 
@@ -589,6 +619,21 @@
       return raw;
     }
 
+    function applyBrandLogo() {
+      const logoUrl = String(BRAND_LOGO_URL || "").trim() ? normalizeImageUrl(BRAND_LOGO_URL) : FALLBACK_LOGO_SVG;
+      ["loginLogoImg", "headerLogoImg"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.onerror = () => {
+          el.onerror = null;
+          el.src = FALLBACK_LOGO_SVG;
+        };
+        el.src = logoUrl;
+      });
+    }
+
+    applyBrandLogo();
+
     window.refreshAllData = async function () {
       await Promise.all([loadSuits(), loadBookings()]);
     };
@@ -603,6 +648,7 @@
       sessionStorage.setItem("hpsuite_admin_authed", "1");
       loginScreen.classList.add("hidden");
       adminDashboard.classList.remove("hidden");
+      applyBrandLogo();
       refreshAllData();
     }
 
