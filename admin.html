@@ -1007,7 +1007,12 @@
         if (!checkStart && !checkEnd) return true;
         const s = checkStart || checkEnd;
         const e = checkEnd || checkStart;
-        return datesOverlap(b.start_date, b.end_date, s, e);
+        if (!b.start_date || !b.end_date) return true;
+        // jeda H-1 dan H+1, sama dengan cek stok di halaman pelanggan
+        return datesOverlap(
+          shiftIsoDate(b.start_date, -1), shiftIsoDate(b.end_date, 1),
+          shiftIsoDate(s, -1), shiftIsoDate(e, 1)
+        );
       });
 
       const result = {};
@@ -1124,7 +1129,7 @@
 
       if (summaryEl) {
         if (checkStart || checkEnd) {
-          summaryEl.innerHTML = `Mode cek sewa: <strong>${escapeHtml(checkStart || checkEnd)}</strong> s/d <strong>${escapeHtml(checkEnd || checkStart)}</strong> (mengabaikan status BATAL).`;
+          summaryEl.innerHTML = `Mode cek sewa: <strong>${escapeHtml(checkStart || checkEnd)}</strong> s/d <strong>${escapeHtml(checkEnd || checkStart)}</strong> (termasuk jeda H-1 dan H+1, mengabaikan status BATAL).`;
         } else {
           summaryEl.textContent = "Menghitung sisa stok kumulatif dari seluruh pesanan aktif (non-BATAL). Isi tanggal untuk cek bentrok sewa.";
         }
