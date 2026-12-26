@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin H&amp;Psuite — Katalog, Pesanan &amp; Keuangan</title>
+  <title>Admin H&amp;P ATELIER — Katalog, Pesanan &amp; Keuangan</title>
   <link
     id="brandFavicon"
     rel="icon"
@@ -25,12 +25,12 @@
           <img
             id="loginLogoImg"
             src="assets/logo-hp-suite.webp"
-            alt="Logo H&amp;P Suite"
+            alt="Logo H&amp;P ATELIER"
             class="h-full w-full object-contain"
           />
         </div>
         <div>
-          <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">H&amp;P Suite Backoffice</span>
+          <span class="text-xs uppercase tracking-widest text-amber-600 font-semibold">H&amp;P ATELIER Backoffice</span>
           <h1 class="text-2xl font-bold text-slate-900 mt-0.5">Masuk Admin</h1>
         </div>
       </div>
@@ -83,12 +83,12 @@
             <img
               id="headerLogoImg"
               src="assets/logo-hp-suite.webp"
-              alt="Logo H&amp;P Suite"
+              alt="Logo H&amp;P ATELIER"
               class="h-full w-full object-contain"
             />
           </div>
           <div>
-            <span class="text-xs uppercase tracking-widest text-amber-400 font-semibold">H&amp;P Suite Backoffice</span>
+            <span class="text-xs uppercase tracking-widest text-amber-400 font-semibold">H&amp;P ATELIER Backoffice</span>
             <h1 class="text-lg sm:text-xl font-bold leading-tight">Dashboard Admin &amp; Katalog</h1>
           </div>
         </div>
@@ -1322,7 +1322,7 @@
       const totalAmt = invoiceDraftItems.reduce((sum, item) => sum + Number(item.dp_amount || 0), 0);
 
       const lines = [
-        "*INVOICE PESANAN H&Psuite*",
+        "*INVOICE PESANAN H&P ATELIER*",
         "--------------------------------",
         `Pelanggan: *${first.customer_name || "-"}*`,
         `No. WA/HP: ${first.customer_phone || "-"}`,
@@ -1341,7 +1341,7 @@
       lines.push(
         "--------------------------------",
         `Total Tagihan / Tercatat: *${formatRupiah(totalAmt)}*`,
-        `Admin H&Psuite: +${normalizeWhatsAppPhone(ADMIN_WHATSAPP_NUMBER)}`
+        `Admin H&P ATELIER: +${normalizeWhatsAppPhone(ADMIN_WHATSAPP_NUMBER)}`
       );
 
       return lines.join("\n");
